@@ -1,0 +1,23 @@
+[
+  {"code": "HK", "name": "航空学院"},
+  {"code": "HT", "name": "航天学院"},
+  {"code": "HH", "name": "航海学院"},
+  {"code": "CL", "name": "材料学院"},
+  {"code": "JD", "name": "机电学院"},
+  {"code": "LXTM", "name": "力学与土木建筑学院"},
+  {"code": "DLNY", "name": "动力与能源学院"},
+  {"code": "DZXX", "name": "电子信息学院"},
+  {"code": "ZDH", "name": "自动化学院"},
+  {"code": "JSJ", "name": "计算机学院"},
+  {"code": "RJ", "name": "软件学院"},
+  {"code": "WDX", "name": "微电子学院"},
+  {"code": "WLAQ", "name": "网络空间安全学院"},
+  {"code": "SXTJ", "name": "数学与统计学院"},
+  {"code": "WLKJ", "name": "物理科学与技术学院"},
+  {"code": "HXHG", "name": "化学与化工学院"},
+  {"code": "SMKJ", "name": "生命科学与技术学院"},
+  {"code": "GL", "name": "管理学院"},
+  {"code": "GGZC", "name": "公共政策与管理学院"},
+  {"code": "WGY", "name": "外国语学院"},
+  {"code": "MKSDY", "name": "马克思主义学院"}
+]
