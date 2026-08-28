@@ -26,6 +26,10 @@ cd frontend && npm install && npm run dev
 
 > 尚未实现的步骤以 AGENTS.md 路线图为准。
 
-## 待办
+## 环境镜像源（本机网络实测）
 
-- [ ]（若 conda 环境创建失败，在此记录原因）
+- conda：defaults 官方源易断连，`environment.yml` 使用中科大 conda-forge 镜像。
+- pip：清华源不可用，改用阿里云 `https://mirrors.aliyun.com/pypi/simple`：
+  ```bash
+  conda run -n aoxiang pip install <包名> -i https://mirrors.aliyun.com/pypi/simple
+  ```
