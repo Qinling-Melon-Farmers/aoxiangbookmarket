@@ -8,6 +8,7 @@ import { Search } from '@element-plus/icons-vue'
 import { errMsg } from '@/api/client'
 import { catalogApi } from '@/api/catalog'
 import { listingsApi } from '@/api/listings'
+import BrandLogo from '@/components/BrandLogo.vue'
 import ListingCard from '@/components/ListingCard.vue'
 import type { Course, Listing, TextbookSearchItem } from '@/types/api'
 
@@ -69,29 +70,35 @@ onMounted(async () => {
 <template>
   <div class="home">
     <section class="hero">
-      <h1>翱翔书库</h1>
-      <p>按课程找到教材，向学长学姐买到便宜的同款书 · 站内留言 · 线下面交</p>
-      <div class="search-box">
-        <el-radio-group :model-value="tab" class="search-tabs" @update:model-value="switchTab($event as 'course' | 'textbook')">
-          <el-radio-button value="course">按课程搜</el-radio-button>
-          <el-radio-button value="textbook">按教材搜</el-radio-button>
-        </el-radio-group>
-        <el-input
-          v-model="keyword"
-          size="large"
-          clearable
-          class="search-input"
-          :placeholder="
-            tab === 'course'
-              ? '输入课程号或课程名，如：高数 / 数据结构'
-              : '输入教材名或 ISBN，如：高等数学'
-          "
-          @keyup.enter="doSearch"
-        >
-          <template #append>
-            <el-button :icon="Search" :loading="searching" @click="doSearch">搜索</el-button>
-          </template>
-        </el-input>
+      <!-- 背景水印：纸飞机机群 -->
+      <BrandLogo class="hero-plane p1" :size="150" />
+      <BrandLogo class="hero-plane p2" :size="88" />
+      <BrandLogo class="hero-plane p3" :size="54" />
+      <div class="hero-body">
+        <h1 class="hero-title brand-serif">翱翔书库</h1>
+        <p class="hero-sub">西北工业大学学生的二手教材平台 · 按课程找书 · 站内留言 · 线下面交</p>
+        <div class="search-card">
+          <el-radio-group :model-value="tab" class="search-tabs" @update:model-value="switchTab($event as 'course' | 'textbook')">
+            <el-radio-button value="course">按课程搜</el-radio-button>
+            <el-radio-button value="textbook">按教材搜</el-radio-button>
+          </el-radio-group>
+          <el-input
+            v-model="keyword"
+            size="large"
+            clearable
+            class="search-input"
+            :placeholder="
+              tab === 'course'
+                ? '输入课程号或课程名，如：高数 / 数据结构'
+                : '输入教材名或 ISBN，如：高等数学'
+            "
+            @keyup.enter="doSearch"
+          >
+            <template #append>
+              <el-button :icon="Search" :loading="searching" @click="doSearch">搜索</el-button>
+            </template>
+          </el-input>
+        </div>
       </div>
     </section>
 
@@ -162,25 +169,71 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+/* 全宽工大蓝渐变 hero：通过负外边距撑出 page-container */
 .hero {
+  position: relative;
+  overflow: hidden;
+  width: 100vw;
+  margin: -20px 0 0 calc(50% - 50vw);
+  padding: 52px 16px 64px;
+  background: linear-gradient(158deg, #013a6b 0%, #005bac 52%, #2a7fd4 100%);
+  color: #fff;
   text-align: center;
-  padding: 36px 0 8px;
 }
 
-.hero h1 {
-  margin: 0 0 8px;
-  font-size: 30px;
-  color: #2f54eb;
+.hero-plane {
+  position: absolute;
+  color: #fff;
+  opacity: 0.13;
+  pointer-events: none;
 }
 
-.hero p {
-  margin: 0 0 24px;
-  color: #909399;
+.p1 {
+  right: 4%;
+  top: 26px;
+  transform: rotate(10deg);
 }
 
-.search-box {
-  max-width: 640px;
+.p2 {
+  right: 19%;
+  bottom: 34px;
+  opacity: 0.09;
+  transform: rotate(-8deg);
+}
+
+.p3 {
+  left: 6%;
+  top: 48px;
+  opacity: 0.11;
+  transform: rotate(-14deg);
+}
+
+.hero-body {
+  position: relative;
+  max-width: 720px;
   margin: 0 auto;
+}
+
+.hero-title {
+  margin: 0 0 10px;
+  font-size: 44px;
+  letter-spacing: 10px;
+  text-indent: 10px; /* 抵消末字符字距，保持视觉居中 */
+}
+
+.hero-sub {
+  margin: 0 0 26px;
+  color: rgba(255, 255, 255, 0.85);
+  letter-spacing: 1px;
+}
+
+.search-card {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 18px 20px 20px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(1, 24, 48, 0.28);
 }
 
 .search-tabs {

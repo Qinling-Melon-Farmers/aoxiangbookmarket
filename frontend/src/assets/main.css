@@ -1,12 +1,27 @@
-/* 全局基础样式：布局容器、卡片网格等跨页面复用的样式 */
+/* 全局基础样式：工大蓝白主题、布局容器、卡片网格等跨页面复用的样式 */
 
 * {
   box-sizing: border-box;
 }
 
+:root {
+  /* 工大蓝白主题色（覆盖 Element Plus 主色系） */
+  --ax-navy: #013a6b;
+  --ax-blue: #005bac;
+  --ax-sky: #2a7fd4;
+
+  --el-color-primary: var(--ax-blue);
+  --el-color-primary-dark-2: #00488a;
+  --el-color-primary-light-3: #4d87c1;
+  --el-color-primary-light-5: #80abd5;
+  --el-color-primary-light-7: #b3cfe8;
+  --el-color-primary-light-8: #ccdfef;
+  --el-color-primary-light-9: #e6f1f8;
+}
+
 body {
   margin: 0;
-  background-color: #f5f7fa;
+  background-color: #f3f6fa;
   color: #303133;
   font-family:
     'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', '微软雅黑',
@@ -51,4 +66,10 @@ h2 {
 .price {
   color: #e6501e;
   font-weight: 600;
+}
+
+/* 品牌题字（楷体）：仅用于 logo 文字与场景化标题，正文不用 */
+.brand-serif {
+  font-family: '楷体', 'KaiTi', 'STKaiti', 'AR PL UKai CN', 'Noto Serif SC', serif;
+  font-weight: 700;
 }

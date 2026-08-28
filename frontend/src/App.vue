@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { CaretBottom } from '@element-plus/icons-vue'
 
+import BrandLogo from '@/components/BrandLogo.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useMessageStore } from '@/stores/messages'
 
@@ -50,7 +51,10 @@ async function handleCommand(command: string) {
   <el-container class="layout">
     <el-header class="site-header">
       <div class="header-inner">
-        <router-link to="/" class="logo">翱翔书库</router-link>
+        <router-link to="/" class="logo">
+          <BrandLogo :size="30" />
+          <span class="logo-text brand-serif">翱翔书库</span>
+        </router-link>
         <nav class="nav">
           <router-link to="/" class="nav-link">首页</router-link>
           <router-link v-if="auth.isLoggedIn" to="/mine" class="nav-link">我的发布</router-link>
@@ -91,7 +95,11 @@ async function handleCommand(command: string) {
     </el-main>
 
     <el-footer class="site-footer">
-      翱翔书库 · 西北工业大学学生二手教材交易平台（信息撮合，线下面交）
+      <div class="footer-inner">
+        <span class="footer-brand brand-serif">翱翔书库</span>
+        <span>西北工业大学学生二手教材平台 · 长安校区 / 友谊校区</span>
+        <!-- 备案通过后在此处挂 ICP 备案号并链接至 https://beian.miit.gov.cn -->
+      </div>
     </el-footer>
   </el-container>
 </template>
@@ -122,10 +130,16 @@ async function handleCommand(command: string) {
 }
 
 .logo {
-  font-size: 20px;
-  font-weight: 700;
-  color: #2f54eb;
-  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ax-blue);
+}
+
+.logo-text {
+  font-size: 22px;
+  letter-spacing: 3px;
+  color: var(--ax-navy);
 }
 
 .nav {
@@ -140,7 +154,7 @@ async function handleCommand(command: string) {
 }
 
 .nav-link.router-link-active {
-  color: #409eff;
+  color: var(--el-color-primary);
   font-weight: 600;
 }
 
@@ -165,11 +179,26 @@ async function handleCommand(command: string) {
 }
 
 .site-footer {
-  height: 52px;
+  height: auto;
+  padding: 16px 16px;
+  background: var(--ax-navy);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 13px;
+}
+
+.footer-inner {
+  max-width: 1100px;
+  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #909399;
-  font-size: 12px;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.footer-brand {
+  font-size: 18px;
+  letter-spacing: 2px;
+  color: #fff;
 }
 </style>

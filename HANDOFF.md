@@ -86,7 +86,7 @@
 
 ## 7. 已知问题与坑（接手前看一眼）
 
-- **SMTP 未配置**：`register`/`send-code` 只有 dev_echo（响应里回 `dev_code`，前端黄条展示）；配置 `.env` 的 SMTP_* 后自动切 smtp 通道，无需改代码。发件邮箱建议先试校园邮箱的"客户端授权码"。
+- **SMTP 未配置**：`register`/`send-code` 只有 dev_echo（响应里回 `dev_code`，前端黄条展示）；配置 `.env` 的 SMTP_* 后自动切 smtp 通道，无需改代码。注意：**学生邮箱不能开客户端授权码**（实测确认），发件通道用 QQ 邮箱授权码（开发期）或云厂商邮件推送（生产）。
 - **跨测试限流污染**：KV 实例是进程级缓存，conftest 已有 autouse 清理夹具；新增测试若复用相同邮箱需注意。
 - **绕过限流**：`code:intvl:{email}` 计数在 MemoryKV 中重启即失效——上线必须配 Redis（`.env` 填 `REDIS_URL`）。
 - **学院 campus 字段**：全空，待校对官方名单后补。
@@ -97,7 +97,7 @@
 
 ## 8. 下一步（按优先级）
 
-1. **SMTP 实测**：拿到校园邮箱授权码 → 填 `backend/.env` → 真机发信验证 → 关掉 dev_echo（设 `APP_ENV=prod` 或删通道）。
+1. **SMTP 实测**：QQ 邮箱开启 SMTP 拿授权码 → 填 `backend/.env`（smtp.qq.com:465）→ 真机发信验证 → 关掉 dev_echo（设 `APP_ENV=prod` 或删通道）。学生邮箱不能作为发件通道（见 §7）。
 2. **Phase 4 课程数据**：按 `docs/教务系统抓取笔记.md`，本机浏览器登录教务系统抓 lesson-search 课程目录（低频、仅公开数据），产出 JSON → 批量导入（课程号 upsert + 课程-教材关联 + 别名）。导入后首页"课程定向搜索"入口即生效。
 3. **手工补验**：真机上传图片、改联系方式；院系名单按官方校对（campus 字段）。
 4. **Phase 5 部署**：PostgreSQL + Redis 上 Docker Compose；nginx 反代前端静态资源与 /api；`.env` 换 PG 连接串跑迁移，验证 pg_trgm。

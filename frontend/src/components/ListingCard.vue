@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { fenToYuan, formatDateTime } from '@/utils/format'
+import BrandLogo from '@/components/BrandLogo.vue'
 import type { Listing } from '@/types/api'
 
 const props = defineProps<{ listing: Listing }>()
@@ -21,7 +22,7 @@ function goDetail(): void {
   <el-card shadow="hover" class="listing-card" @click="goDetail">
     <div class="cover">
       <img v-if="cover" :src="cover" :alt="listing.textbook.title" loading="lazy" />
-      <div v-else class="placeholder">暂无图片</div>
+      <div v-else class="placeholder"><BrandLogo :size="46" /></div>
       <el-tag
         v-if="!isOnSale"
         class="status-tag"
@@ -70,8 +71,8 @@ function goDetail(): void {
 }
 
 .placeholder {
-  font-size: 13px;
-  color: #c0c4cc;
+  color: #b9c9dd;
+  background: #f0f4f9;
 }
 
 .status-tag {

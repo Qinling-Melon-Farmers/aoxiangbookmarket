@@ -9,6 +9,7 @@ import { ApiError, errMsg } from '@/api/client'
 import { listingsApi } from '@/api/listings'
 import { messagesApi } from '@/api/messages'
 import ListingImages from '@/components/ListingImages.vue'
+import BrandLogo from '@/components/BrandLogo.vue'
 import { useAuthStore } from '@/stores/auth'
 import { fenToYuan, formatDateTime } from '@/utils/format'
 import type { Listing } from '@/types/api'
@@ -99,7 +100,7 @@ function requireLogin(): void {
             class="main-img"
             preview-teleported
           />
-          <div v-else class="main-img placeholder">暂无图片</div>
+          <div v-else class="main-img placeholder"><BrandLogo :size="84" /></div>
           <div v-if="listing.images.length > 1" class="thumb-row">
             <img
               v-for="(img, idx) in listing.images"
@@ -261,8 +262,8 @@ function requireLogin(): void {
 }
 
 .main-img.placeholder {
-  font-size: 14px;
-  color: #c0c4cc;
+  color: #b9c9dd;
+  background: #f0f4f9;
 }
 
 .thumb-row {

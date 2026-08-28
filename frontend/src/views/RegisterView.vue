@@ -7,6 +7,7 @@ import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { errMsg } from '@/api/client'
 import { authApi } from '@/api/auth'
 import { catalogApi } from '@/api/catalog'
+import BrandLogo from '@/components/BrandLogo.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useMessageStore } from '@/stores/messages'
 import type { College } from '@/types/api'
@@ -161,13 +162,26 @@ function startCooldown(): void {
 </script>
 
 <template>
-  <el-card class="auth-card">
-    <template #header><b>注册翱翔书库</b></template>
+  <div class="auth-card">
+    <aside class="brand-panel">
+      <BrandLogo :size="72" />
+      <h2 class="brand-name brand-serif">翱翔书库</h2>
+      <p class="brand-slogan">注册即认证，让教材在学长学姐间流转</p>
+      <ul class="brand-points">
+        <li>校园邮箱验证身份</li>
+        <li>卖书买书零手续费</li>
+        <li>同校面交，安全放心</li>
+      </ul>
+      <p class="brand-foot">西北工业大学</p>
+      <BrandLogo :size="150" class="brand-watermark" />
+    </aside>
 
-    <el-steps :active="step - 1" finish-status="success" simple class="steps">
-      <el-step title="填写注册信息" />
-      <el-step title="校园邮箱验证" />
-    </el-steps>
+    <div class="form-panel">
+      <h3 class="form-title">注册翱翔书库</h3>
+      <el-steps :active="step - 1" finish-status="success" simple class="steps">
+        <el-step title="填写注册信息" />
+        <el-step title="校园邮箱验证" />
+      </el-steps>
 
     <!-- 第一步：注册信息 -->
     <el-form
@@ -244,13 +258,84 @@ function startCooldown(): void {
         <el-button type="primary" :loading="verifying" @click="submitVerify">验证并登录</el-button>
       </div>
     </div>
-  </el-card>
+    </div>
+  </div>
 </template>
 
 <style scoped>
 .auth-card {
-  max-width: 460px;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  max-width: 820px;
   margin: 32px auto;
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(1, 42, 84, 0.12);
+}
+
+.brand-panel {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 38px 28px 24px;
+  background: linear-gradient(160deg, #013a6b 0%, #005bac 58%, #2a7fd4 100%);
+  color: #fff;
+}
+
+.brand-name {
+  margin: 18px 0 6px;
+  font-size: 30px;
+  letter-spacing: 6px;
+}
+
+.brand-slogan {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.brand-points {
+  list-style: none;
+  margin: 26px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.brand-points li::before {
+  content: '·';
+  margin-right: 8px;
+  font-weight: 700;
+}
+
+.brand-foot {
+  margin: auto 0 0;
+  padding-top: 30px;
+  font-size: 12px;
+  letter-spacing: 3px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.brand-watermark {
+  position: absolute;
+  right: -30px;
+  bottom: -26px;
+  opacity: 0.13;
+  pointer-events: none;
+}
+
+.form-panel {
+  padding: 30px 34px 28px;
+}
+
+.form-title {
+  margin: 0 0 18px;
+  font-size: 18px;
 }
 
 .steps {
@@ -278,7 +363,7 @@ function startCooldown(): void {
 }
 
 .link {
-  color: #409eff;
+  color: var(--el-color-primary);
 }
 
 .verify-tip {
@@ -299,5 +384,16 @@ function startCooldown(): void {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
+}
+
+@media (max-width: 760px) {
+  .auth-card {
+    grid-template-columns: 1fr;
+    margin: 24px 12px;
+  }
+
+  .brand-panel {
+    display: none;
+  }
 }
 </style>
