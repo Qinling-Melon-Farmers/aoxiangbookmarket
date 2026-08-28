@@ -86,7 +86,7 @@
 
 ## 7. 已知问题与坑（接手前看一眼）
 
-- **SMTP 未配置**：`register`/`send-code` 只有 dev_echo（响应里回 `dev_code`，前端黄条展示）；配置 `.env` 的 SMTP_* 后自动切 smtp 通道，无需改代码。注意：**学生邮箱不能开客户端授权码**（实测确认），发件通道用 QQ 邮箱授权码（开发期）或云厂商邮件推送（生产）。
+- **SMTP 未配置**：`register`/`send-code` 只有 dev_echo（响应里回 `dev_code`，前端黄条展示）；配置 `.env` 的 SMTP_* 后自动切 smtp 通道，无需改代码。校园邮箱实测结论（2026-08-29）：SMTP 服务正常（25 STARTTLS / 465 SSL 均可达，支持 AUTH），但**学生邮箱统一密码认证被拒（535）**，需在网页邮箱「安全设置」找客户端授权码/专用密码入口，或由网管开通；发件通道可用 QQ 邮箱授权码（开发期）或云厂商邮件推送（生产）。自测工具：`scripts/test_smtp_send.py`（读 `.env`，发信到 SMTP_USER 自身或指定收件人）。
 - **跨测试限流污染**：KV 实例是进程级缓存，conftest 已有 autouse 清理夹具；新增测试若复用相同邮箱需注意。
 - **绕过限流**：`code:intvl:{email}` 计数在 MemoryKV 中重启即失效——上线必须配 Redis（`.env` 填 `REDIS_URL`）。
 - **学院 campus 字段**：全空，待校对官方名单后补。
