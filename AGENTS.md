@@ -247,12 +247,19 @@ FROM_ADDR=翱翔书库 <xxx@qq.com>
 
 ```bash
 conda activate aoxiang
-cd backend && uvicorn app.main:app --reload --port 8000    # 后端开发
+cd backend && uvicorn app.main:app --reload --port 8000    # 后端开发（8000）
 alembic upgrade head                                        # 数据库迁移
-cd frontend && npm run dev                                  # 前端开发
+cd frontend && npm run dev                                  # 前端开发（5173，/api 与 /uploads 代理到 8000）
 ruff check app tests                                        # 后端 lint
 pytest                                                      # 后端测试
+npm run build                                               # 前端类型检查 + 构建（在 frontend/ 下）
 ```
+
+### 10.4 前端约定（Vue3）
+- 技术栈锁定 §2；目录：`src/api`（接口层）→ `src/stores`（Pinia）→ `src/views`（页面）+ `src/components`（复用件）；`src/types/api.ts` 与后端 schemas 同步维护，接口变更两边一起改。
+- 价格一律 `price_fen` 分存储，只在 `utils/format.ts` 做分↔元转换；枚举值直接用中文字符串与后端对齐。
+- 接口错误统一走 `api/client.ts` 的 `ApiError`（自动 401 续期重放），视图层 `ElMessage.error(errMsg(e))` 展示，禁止各自拼 axios 调用。
+- 开发期无需 CORS：Vite dev server 代理 `/api`、`/uploads`；生产由 nginx 承担同样反代（§9）。
 
 ---
 
@@ -263,7 +270,7 @@ pytest                                                      # 后端测试
 | Phase 0 | 项目启动：本文件、目录骨架、conda 环境、git、桌面快捷方式 | ✅ 2026-08-28 |
 | Phase 1 | 后端骨架：配置/DB/模型/迁移 + 注册登录 + 邮箱验证码认证 | ✅ 2026-08-28（验证码走通道注册表，dev_echo 支持无 SMTP 联调） |
 | Phase 2 | 核心功能：出售信息发布、三入口搜索、站内留言 | ✅ 后端完成 2026-08-28（搜索别名匹配待别名数据；限流待接 slowapi） |
-| Phase 3 | 前端：Vue3 脚手架 + 各页面 + 联调 | ⬜ 下一步 |
+| Phase 3 | 前端：Vue3 脚手架 + 各页面 + 联调 | ✅ 2026-08-29（8 页面 + 浏览器端到端走通主链路；图片上传待真机验证、课程数据待 Phase 4 导入） |
 | Phase 4 | 课程数据：教务抓取脚本（参考《翱翔教务功能加强》，见 docs/教务系统抓取笔记.md）+ 批量导入 | ⬜ |
 | Phase 5 | 部署：Docker Compose 上云 + HTTPS + 备份 + 压测 | ⬜ |
 | Phase 6 | 增强：收藏、举报、图片 OSS、硕士/博士支持 | ⬜ |
