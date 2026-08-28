@@ -21,7 +21,7 @@ function goDetail(): void {
   <el-card shadow="hover" class="listing-card" @click="goDetail">
     <div class="cover">
       <img v-if="cover" :src="cover" :alt="listing.textbook.title" loading="lazy" />
-      <div v-else class="placeholder">📚</div>
+      <div v-else class="placeholder">暂无图片</div>
       <el-tag
         v-if="!isOnSale"
         class="status-tag"
@@ -70,7 +70,8 @@ function goDetail(): void {
 }
 
 .placeholder {
-  font-size: 56px;
+  font-size: 13px;
+  color: #c0c4cc;
 }
 
 .status-tag {

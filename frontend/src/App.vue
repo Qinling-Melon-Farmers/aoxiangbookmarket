@@ -50,7 +50,7 @@ async function handleCommand(command: string) {
   <el-container class="layout">
     <el-header class="site-header">
       <div class="header-inner">
-        <router-link to="/" class="logo">📚 翱翔书库</router-link>
+        <router-link to="/" class="logo">翱翔书库</router-link>
         <nav class="nav">
           <router-link to="/" class="nav-link">首页</router-link>
           <router-link v-if="auth.isLoggedIn" to="/mine" class="nav-link">我的发布</router-link>

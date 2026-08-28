@@ -230,6 +230,8 @@ FROM_ADDR=翱翔书库 <xxx@qq.com>
 
 ## 10. 开发规范
 
+- **禁止 emoji（硬约束）**：代码与文档内一律不出现 emoji，包括注释、字符串字面量、页面文案、favicon 与文档状态标记；UI 图标用 Element Plus 图标（@element-plus/icons-vue）或 CSS 实现，文档状态用文字（如「已完成 / 未开始」）。
+
 ### 10.1 Python / 后端
 - 一切 Python 执行前 `conda activate aoxiang`；依赖变更**只改 `environment.yml`** 并 `conda env update -f environment.yml --prune`，不得 `pip install` 裸装到 base。
 - 代码风格：ruff（lint + format），提交前 `ruff check app tests`；类型标注尽量完整。
@@ -267,12 +269,12 @@ npm run build                                               # 前端类型检查
 
 | 阶段 | 内容 | 状态 |
 |---|---|---|
-| Phase 0 | 项目启动：本文件、目录骨架、conda 环境、git、桌面快捷方式 | ✅ 2026-08-28 |
-| Phase 1 | 后端骨架：配置/DB/模型/迁移 + 注册登录 + 邮箱验证码认证 | ✅ 2026-08-28（验证码走通道注册表，dev_echo 支持无 SMTP 联调） |
-| Phase 2 | 核心功能：出售信息发布、三入口搜索、站内留言 | ✅ 后端完成 2026-08-28（搜索别名匹配待别名数据；限流待接 slowapi） |
-| Phase 3 | 前端：Vue3 脚手架 + 各页面 + 联调 | ✅ 2026-08-29（8 页面 + 浏览器端到端走通主链路；图片上传待真机验证、课程数据待 Phase 4 导入） |
-| Phase 4 | 课程数据：教务抓取脚本（参考《翱翔教务功能加强》，见 docs/教务系统抓取笔记.md）+ 批量导入 | ⬜ |
-| Phase 5 | 部署：Docker Compose 上云 + HTTPS + 备份 + 压测 | ⬜ |
-| Phase 6 | 增强：收藏、举报、图片 OSS、硕士/博士支持 | ⬜ |
+| Phase 0 | 项目启动：本文件、目录骨架、conda 环境、git、桌面快捷方式 | 已完成 2026-08-28 |
+| Phase 1 | 后端骨架：配置/DB/模型/迁移 + 注册登录 + 邮箱验证码认证 | 已完成 2026-08-28（验证码走通道注册表，dev_echo 支持无 SMTP 联调） |
+| Phase 2 | 核心功能：出售信息发布、三入口搜索、站内留言 | 已完成后端 2026-08-28（搜索别名匹配待别名数据；限流待接 slowapi） |
+| Phase 3 | 前端：Vue3 脚手架 + 各页面 + 联调 | 已完成 2026-08-29（8 页面 + 浏览器端到端走通主链路；图片上传待真机验证、课程数据待 Phase 4 导入） |
+| Phase 4 | 课程数据：教务抓取脚本（参考《翱翔教务功能加强》，见 docs/教务系统抓取笔记.md）+ 批量导入 | 未开始 |
+| Phase 5 | 部署：Docker Compose 上云 + HTTPS + 备份 + 压测 | 未开始 |
+| Phase 6 | 增强：收藏、举报、图片 OSS、硕士/博士支持 | 未开始 |
 
 交接与现状速览见根目录 `HANDOFF.md`；每轮落地记录见 `联调变更台账.md`。

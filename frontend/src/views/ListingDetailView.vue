@@ -99,7 +99,7 @@ function requireLogin(): void {
             class="main-img"
             preview-teleported
           />
-          <div v-else class="main-img placeholder">📚</div>
+          <div v-else class="main-img placeholder">暂无图片</div>
           <div v-if="listing.images.length > 1" class="thumb-row">
             <img
               v-for="(img, idx) in listing.images"
@@ -261,7 +261,8 @@ function requireLogin(): void {
 }
 
 .main-img.placeholder {
-  font-size: 96px;
+  font-size: 14px;
+  color: #c0c4cc;
 }
 
 .thumb-row {
