@@ -5,6 +5,44 @@
 
 ---
 
+## 0. 架构原则（硬约束）
+
+**模块化、集成、复用、注册表机制**——所有代码必须遵守以下约定：
+
+### 0.1 模块化与分层
+
+- 依赖方向固定：`api → services → models/db`，`schemas` 只做数据契约，`core` 只放横切关注点（配置/安全/错误/注册表）。禁止反向依赖、禁止跨层直连（api 不直接写 SQL）。
+- 每个业务域（认证/商品/搜索/留言/…）一个 `services/xxx_service.py` + `api/xxx.py` + `schemas/xxx.py`，文件即模块边界；新业务域按此三件套落位，不得把业务逻辑塞进路由或模型。
+
+### 0.2 注册表机制（可插拔点）
+
+凡"多实现可插拔"的点一律走 `core/registry.py` 的 `Registry`，禁止散落 if/else：
+
+| 注册表 | 位置 | 已注册实现 |
+|---|---|---|
+| 路由 | `api/__init__.py` 自动发现 | 暴露模块级 `router` 的 api 模块自动挂载，无需登记 |
+| 模型 | `models/__init__.py` 自动发现 | Alembic 自动纳入新模型文件 |
+| KV 后端 | `services/kv.py` `kv_backends` | memory / redis |
+| 验证码投递通道 | `services/code_channels.py` `code_channels` | smtp / dev_echo（扩展：短信、校园通知） |
+
+新增实现三步走：写实现类 → `@注册表.register("键")` → 配置里引用键名。重复注册立即报错。
+
+### 0.3 复用约定
+
+- **分页**：一律用 `api/deps.py` 的 `PageParamsDep` + `schemas/common.py` 的 `Page[T]` 信封，字段语义全局一致，禁止自造分页结构。
+- **错误**：业务错误一律抛 `core/errors.py` 的 `AppError` 子类，由 main.py 统一转 `{"error": {"code", "message"}}`；路由里禁止直接 `raise HTTPException`。
+- **配置**：一切配置经 `core/config.py` 的 `Settings` 注入，模块内禁止直接 `os.getenv`。
+- **搜索**：LIKE/pg_trgm 兼容写法集中在 `services/search_service.py`，禁止在路由里拼查询。
+- **上传/存储**：文件落盘逻辑集中在 `listing_service`，后续迁 OSS 时在此抽象，不动路由。
+
+### 0.4 集成纪律
+
+- 接口变更 = 同步改 schemas + 更新《联调变更台账.md》对应轮次，前端据此联调。
+- 每轮开发收口标准：`ruff check` + `pytest` 全绿 + uvicorn 冒烟主链路通过，三者缺一不可提交。
+- 数据库结构变更必须走 Alembic 迁移，禁止手改生产库。
+
+---
+
 ## 1. 项目概述
 
 **翱翔书库**：面向西北工业大学学生的二手教材/书籍交易平台。
@@ -222,10 +260,12 @@ pytest                                                      # 后端测试
 
 | 阶段 | 内容 | 状态 |
 |---|---|---|
-| Phase 0 | 项目启动：本文件、目录骨架、conda 环境、git、桌面快捷方式 | ✅ 本次完成 |
-| Phase 1 | 后端骨架：配置/DB/模型/迁移 + 注册登录 + 邮箱验证码认证 | ⬜ |
-| Phase 2 | 核心功能：出售信息发布、三入口搜索、站内留言 | ⬜ |
-| Phase 3 | 前端：Vue3 脚手架 + 各页面 + 联调 | ⬜ |
-| Phase 4 | 课程数据：教务抓取脚本（参考《翱翔教务功能加强》）+ 批量导入 | ⬜ |
+| Phase 0 | 项目启动：本文件、目录骨架、conda 环境、git、桌面快捷方式 | ✅ 2026-08-28 |
+| Phase 1 | 后端骨架：配置/DB/模型/迁移 + 注册登录 + 邮箱验证码认证 | ✅ 2026-08-28（验证码走通道注册表，dev_echo 支持无 SMTP 联调） |
+| Phase 2 | 核心功能：出售信息发布、三入口搜索、站内留言 | ✅ 后端完成 2026-08-28（搜索别名匹配待别名数据；限流待接 slowapi） |
+| Phase 3 | 前端：Vue3 脚手架 + 各页面 + 联调 | ⬜ 下一步 |
+| Phase 4 | 课程数据：教务抓取脚本（参考《翱翔教务功能加强》，见 docs/教务系统抓取笔记.md）+ 批量导入 | ⬜ |
 | Phase 5 | 部署：Docker Compose 上云 + HTTPS + 备份 + 压测 | ⬜ |
 | Phase 6 | 增强：收藏、举报、图片 OSS、硕士/博士支持 | ⬜ |
+
+交接与现状速览见根目录 `HANDOFF.md`；每轮落地记录见 `联调变更台账.md`。
