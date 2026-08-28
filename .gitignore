@@ -1,0 +1,39 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+
+# --- 环境与密钥 ---
+.env
+*.env
+!.env.example
+
+# --- 数据库 ---
+*.db
+*.sqlite3
+
+# --- Node / 前端 ---
+node_modules/
+dist/
+.vite/
+*.local
+
+# --- 上传与抓取产物 ---
+uploads/
+media/
+scripts/course-crawler/data/*.json
+scripts/course-crawler/.cookies/
+
+# --- IDE / 系统 ---
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+.DS_Store

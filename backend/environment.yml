@@ -1,0 +1,35 @@
+name: aoxiang
+# 说明：defaults 官方源在本机网络下易断连。
+# conda 包走中科大 conda-forge 镜像（阿里云无 conda-forge 镜像）；
+# pip 依赖安装时用阿里云 PyPI 镜像（清华源已不可用）：
+#   conda env create 时：PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple
+#   手动装包时：conda run -n aoxiang pip install xxx -i https://mirrors.aliyun.com/pypi/simple
+channels:
+  - https://mirrors.ustc.edu.cn/anaconda/cloud/conda-forge/
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      # Web 框架
+      - fastapi>=0.115
+      - uvicorn[standard]>=0.30
+      - python-multipart
+      # 数据
+      - sqlalchemy[asyncio]>=2.0
+      - asyncpg>=0.29
+      - aiosqlite>=0.20          # 开发期 SQLite 兜底
+      - alembic>=1.13
+      - pydantic>=2.8
+      - pydantic-settings>=2.4
+      # 缓存 / 限流
+      - redis>=5.0
+      - slowapi>=0.1.9
+      # 认证
+      - passlib[argon2]>=1.7
+      - pyjwt>=2.9
+      - aiosmtplib>=3.0
+      # 工具
+      - httpx>=0.27
+      # 测试
+      - pytest>=8.0
+      - pytest-asyncio>=0.23
