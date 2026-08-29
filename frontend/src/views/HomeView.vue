@@ -54,6 +54,9 @@ function switchTab(value: 'course' | 'textbook'): void {
 function goTextbookListings(textbookId: number, title: string): void {
   void router.push({ path: '/listings', query: { textbook_id: String(textbookId), title } })
 }
+function goCourseListings(courseId: number, title: string): void {
+  void router.push({ path: '/listings', query: { course_id: String(courseId), title } })
+}
 
 onMounted(async () => {
   latestLoading.value = true
@@ -113,7 +116,8 @@ onMounted(async () => {
           <div class="course-head">
             <span class="course-code">{{ c.course_code }}</span>
             <span class="course-name">{{ c.name }}</span>
-            <span class="course-college">{{ c.college?.name }}</span>
+            <span class="course-college">{{ c.latest_term ? `最近开课：${c.latest_term}` : '暂无开课学期' }}</span>
+            <el-button link type="primary" @click="goCourseListings(c.id, c.name)">查看该课程在售教材</el-button>
           </div>
           <div class="course-books">
             <template v-if="c.textbooks.length">

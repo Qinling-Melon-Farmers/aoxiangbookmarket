@@ -7,28 +7,56 @@
 
 import pkgutil
 
+from app.models.admin_audit import AdminAudit
 from app.models.auth_code import AuthCode
 from app.models.college import College
-from app.models.course import Course, Textbook, TextbookAlias, course_textbooks
+from app.models.course import (
+    CatalogImportRun,
+    Course,
+    CourseAlias,
+    CourseOffering,
+    OfferingTextbook,
+    TeachingUnit,
+    Textbook,
+    TextbookAlias,
+)
 from app.models.listing import Listing, ListingImage
 from app.models.message import Message
 from app.models.user import User
+from app.models.verification import VerificationMaterial, VerificationRequest
 
-_REEXPORTED = {"enums", "user", "college", "course", "listing", "message", "auth_code"}
+_REEXPORTED = {
+    "auth_code",
+    "college",
+    "course",
+    "enums",
+    "listing",
+    "message",
+    "user",
+    "verification",
+    "admin_audit",
+}
 
 for _module in pkgutil.iter_modules(__path__):
     if _module.name not in _REEXPORTED:
         __import__(f"{__name__}.{_module.name}")
 
 __all__ = [
+    "AdminAudit",
     "AuthCode",
     "College",
+    "CatalogImportRun",
     "Course",
+    "CourseAlias",
+    "CourseOffering",
+    "OfferingTextbook",
+    "TeachingUnit",
     "Textbook",
     "TextbookAlias",
-    "course_textbooks",
     "Listing",
     "ListingImage",
     "Message",
     "User",
+    "VerificationMaterial",
+    "VerificationRequest",
 ]

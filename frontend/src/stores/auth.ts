@@ -5,8 +5,15 @@ import { defineStore } from 'pinia'
 
 import { authApi } from '@/api/auth'
 import { onAuthLost } from '@/api/client'
-import { clearTokens, getAccessToken, setTokens } from '@/api/token'
-import type { TokenOut, User } from '@/types/api'
+import {
+  clearSession,
+  getAccessToken,
+  getVerificationToken,
+  getVerificationUser,
+  setTokens,
+  setVerificationSession,
+} from '@/api/token'
+import type { LoginOut, User } from '@/types/api'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
@@ -16,10 +23,16 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isLoggedIn = computed(() => user.value !== null)
   const isActive = computed(() => user.value?.status === '正常')
+  const isPending = computed(() => user.value?.status === '待验证')
+  const isAdmin = computed(() => user.value?.role === 'admin' && isActive.value)
 
   /** 登录 / 验证成功后写入令牌与用户信息。 */
-  function applySession(session: TokenOut): void {
-    setTokens(session.access_token, session.refresh_token)
+  function applySession(session: LoginOut): void {
+    if (session.session_scope === 'business') {
+      setTokens(session.access_token, session.refresh_token)
+    } else {
+      setVerificationSession(session.verification_token, session.user)
+    }
     user.value = session.user
   }
 
@@ -28,7 +41,8 @@ export const useAuthStore = defineStore('auth', () => {
     if (!bootstrapPromise) {
       bootstrapPromise = (async () => {
         if (!getAccessToken()) {
-          user.value = null
+          if (getVerificationToken()) user.value = getVerificationUser()
+          else user.value = null
           return
         }
         try {
@@ -43,15 +57,16 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function logout(): Promise<void> {
-    clearTokens()
+    clearSession()
     user.value = null
     bootstrapPromise = null
   }
 
   onAuthLost(() => {
+    clearSession()
     user.value = null
     bootstrapPromise = null
   })
 
-  return { user, isLoggedIn, isActive, applySession, bootstrap, logout }
+  return { user, isLoggedIn, isActive, isPending, isAdmin, applySession, bootstrap, logout }
 })

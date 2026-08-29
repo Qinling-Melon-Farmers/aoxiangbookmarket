@@ -38,6 +38,10 @@ watch(
 async function handleCommand(command: string) {
   if (command === 'profile') {
     await router.push('/profile')
+  } else if (command === 'admin-verification') {
+    await router.push('/admin/verification')
+  } else if (command === 'admin-governance') {
+    await router.push('/admin/governance')
   } else if (command === 'logout') {
     await auth.logout()
     msgStore.unread = 0
@@ -57,24 +61,26 @@ async function handleCommand(command: string) {
         </router-link>
         <nav class="nav">
           <router-link to="/" class="nav-link">首页</router-link>
-          <router-link v-if="auth.isLoggedIn" to="/mine" class="nav-link">我的发布</router-link>
-          <router-link v-if="auth.isLoggedIn" to="/messages" class="nav-link">
+          <router-link v-if="auth.isActive" to="/mine" class="nav-link">我的发布</router-link>
+          <router-link v-if="auth.isActive" to="/messages" class="nav-link">
             <el-badge :value="msgStore.unread" :hidden="msgStore.unread === 0" :max="99">
               留言
             </el-badge>
           </router-link>
         </nav>
         <div class="actions">
-          <el-button type="primary" @click="router.push('/publish')">发布教材</el-button>
+          <el-button v-if="!auth.isPending" type="primary" @click="router.push('/publish')">发布教材</el-button>
           <template v-if="auth.isLoggedIn">
             <el-dropdown @command="handleCommand">
               <span class="user-name">
-                {{ auth.user?.real_name }}
+                {{ auth.user?.nickname }}
                 <el-icon><CaretBottom /></el-icon>
               </span>
               <template #dropdown>
                 <el-dropdown-menu>
                   <el-dropdown-item command="profile">个人资料</el-dropdown-item>
+                  <el-dropdown-item v-if="auth.isAdmin" command="admin-verification">一卡通审核</el-dropdown-item>
+                  <el-dropdown-item v-if="auth.isAdmin" command="admin-governance">内容治理</el-dropdown-item>
                   <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
                 </el-dropdown-menu>
               </template>

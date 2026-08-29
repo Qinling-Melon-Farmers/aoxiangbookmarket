@@ -5,15 +5,17 @@ Revises:
 Create Date: 2026-08-28
 
 """
-from typing import Sequence, Union
 
-from alembic import op
+from collections.abc import Sequence
+
 import sqlalchemy as sa
 
+from alembic import op
+
 revision: str = "0001"
-down_revision: Union[str, None] = None
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = None
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 NOW = sa.text("CURRENT_TIMESTAMP")
 
@@ -25,17 +27,14 @@ def _pg_trgm_indexes() -> None:
     若报权限错误请用管理员执行一次：CREATE EXTENSION IF NOT EXISTS pg_trgm;
     """
     op.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm")
-    op.execute(
-        "CREATE INDEX ix_textbooks_title_trgm ON textbooks USING gin (title gin_trgm_ops)"
-    )
-    op.execute(
-        "CREATE INDEX ix_courses_name_trgm ON courses USING gin (name gin_trgm_ops)"
-    )
+    op.execute("CREATE INDEX ix_textbooks_title_trgm ON textbooks USING gin (title gin_trgm_ops)")
+    op.execute("CREATE INDEX ix_courses_name_trgm ON courses USING gin (name gin_trgm_ops)")
     op.execute(
         "CREATE INDEX ix_courses_course_code_trgm ON courses USING gin (course_code gin_trgm_ops)"
     )
     op.execute(
-        "CREATE INDEX ix_textbook_aliases_alias_trgm ON textbook_aliases USING gin (alias gin_trgm_ops)"
+        "CREATE INDEX ix_textbook_aliases_alias_trgm "
+        "ON textbook_aliases USING gin (alias gin_trgm_ops)"
     )
 
 
@@ -47,7 +46,6 @@ def _drop_pg_trgm_indexes() -> None:
         "ix_textbooks_title_trgm",
     ):
         op.execute(f"DROP INDEX IF EXISTS {name}")
-    op.execute("DROP EXTENSION IF EXISTS pg_trgm")
 
 
 def upgrade() -> None:
@@ -129,12 +127,16 @@ def upgrade() -> None:
         sa.Column("course_id", sa.Integer(), nullable=False),
         sa.Column("textbook_id", sa.Integer(), nullable=False),
         sa.ForeignKeyConstraint(
-            ["course_id"], ["courses.id"], name=op.f("fk_course_textbooks_course_id_courses"),
+            ["course_id"],
+            ["courses.id"],
+            name=op.f("fk_course_textbooks_course_id_courses"),
             ondelete="CASCADE",
         ),
         sa.ForeignKeyConstraint(
-            ["textbook_id"], ["textbooks.id"],
-            name=op.f("fk_course_textbooks_textbook_id_textbooks"), ondelete="CASCADE",
+            ["textbook_id"],
+            ["textbooks.id"],
+            name=op.f("fk_course_textbooks_textbook_id_textbooks"),
+            ondelete="CASCADE",
         ),
         sa.PrimaryKeyConstraint("course_id", "textbook_id", name=op.f("pk_course_textbooks")),
     )
@@ -149,8 +151,10 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime(), server_default=NOW, nullable=False),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_textbook_aliases")),
         sa.ForeignKeyConstraint(
-            ["textbook_id"], ["textbooks.id"],
-            name=op.f("fk_textbook_aliases_textbook_id_textbooks"), ondelete="CASCADE",
+            ["textbook_id"],
+            ["textbooks.id"],
+            name=op.f("fk_textbook_aliases_textbook_id_textbooks"),
+            ondelete="CASCADE",
         ),
     )
     op.create_index(
@@ -204,8 +208,10 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime(), server_default=NOW, nullable=False),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_listing_images")),
         sa.ForeignKeyConstraint(
-            ["listing_id"], ["listings.id"],
-            name=op.f("fk_listing_images_listing_id_listings"), ondelete="CASCADE",
+            ["listing_id"],
+            ["listings.id"],
+            name=op.f("fk_listing_images_listing_id_listings"),
+            ondelete="CASCADE",
         ),
     )
     op.create_index(
@@ -224,7 +230,9 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime(), server_default=NOW, nullable=False),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_messages")),
         sa.ForeignKeyConstraint(
-            ["listing_id"], ["listings.id"], name=op.f("fk_messages_listing_id_listings"),
+            ["listing_id"],
+            ["listings.id"],
+            name=op.f("fk_messages_listing_id_listings"),
             ondelete="CASCADE",
         ),
         sa.ForeignKeyConstraint(
@@ -262,8 +270,15 @@ def downgrade() -> None:
     if op.get_bind().dialect.name == "postgresql":
         _drop_pg_trgm_indexes()
     for table in (
-        "auth_codes", "messages", "listing_images", "listings",
-        "textbook_aliases", "course_textbooks", "textbooks", "courses",
-        "users", "colleges",
+        "auth_codes",
+        "messages",
+        "listing_images",
+        "listings",
+        "textbook_aliases",
+        "course_textbooks",
+        "textbooks",
+        "courses",
+        "users",
+        "colleges",
     ):
         op.drop_table(table)

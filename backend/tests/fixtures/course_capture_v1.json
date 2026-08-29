@@ -1,0 +1,60 @@
+{
+  "schema_version": "nwpu-capture-v1",
+  "source": "nwpu_jwxt",
+  "exported_at": "2026-08-29T10:00:00+08:00",
+  "terms": ["2024-2025-1", "2024-2025-2", "2025-2026-1", "2025-2026-2"],
+  "records": [
+    {
+      "external_id": "fixture-0901",
+      "lesson_code": "U14M11003.01",
+      "course_code": "U14M11003",
+      "course_name": "高等数学",
+      "term": "2024-2025-1",
+      "raw_term": "2024-2025学年第一学期",
+      "credit": 5.5,
+      "teaching_unit_code": "MATH",
+      "teaching_unit_name": "数学与统计学院",
+      "textbooks": [],
+      "warnings": []
+    },
+    {
+      "external_id": "fixture-0902",
+      "lesson_code": "U14M11003.01",
+      "course_code": "U14M11003",
+      "course_name": "高等数学",
+      "term": "2024-2025-2",
+      "raw_term": "2024-2025学年第二学期",
+      "credit": 5.5,
+      "teaching_unit_code": "MATH",
+      "teaching_unit_name": "数学与统计学院",
+      "textbooks": [],
+      "warnings": []
+    },
+    {
+      "external_id": "fixture-1001",
+      "lesson_code": "U14M11003.01",
+      "course_code": "U14M11003",
+      "course_name": "高等数学",
+      "term": "2025-2026-1",
+      "raw_term": "2025-2026学年第一学期",
+      "credit": 5.5,
+      "teaching_unit_code": "MATH",
+      "teaching_unit_name": "数学与统计学院",
+      "textbooks": [],
+      "warnings": []
+    },
+    {
+      "external_id": "fixture-1002",
+      "lesson_code": "U14M11003.01",
+      "course_code": "U14M11003",
+      "course_name": "高等数学",
+      "term": "2025-2026-2",
+      "raw_term": "2025-2026学年第二学期",
+      "credit": 5.5,
+      "teaching_unit_code": "MATH",
+      "teaching_unit_name": "数学与统计学院",
+      "textbooks": [],
+      "warnings": []
+    }
+  ]
+}

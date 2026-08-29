@@ -12,10 +12,10 @@ class AuthCode(TimestampMixin, Base):
     __tablename__ = "auth_codes"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    email: Mapped[str] = mapped_column(String(255), index=True)
+    campus_email: Mapped[str] = mapped_column(String(255), index=True)
     code_hash: Mapped[str] = mapped_column(String(128))
     purpose: Mapped[str] = mapped_column(String(32), default="register")  # register/reset
-    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used: Mapped[bool] = mapped_column(Boolean, default=False)
     error_count: Mapped[int] = mapped_column(default=0)
     ip: Mapped[str | None] = mapped_column(String(64), nullable=True)

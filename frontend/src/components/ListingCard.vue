@@ -35,7 +35,7 @@ function goDetail(): void {
     <div class="info">
       <div class="price">¥{{ fenToYuan(listing.price_fen) }}</div>
       <div class="title" :title="listing.textbook.title">{{ listing.textbook.title }}</div>
-      <div class="meta">{{ listing.condition }} · {{ listing.pickup_location }}</div>
+      <div class="meta">{{ listing.condition }} · {{ listing.delivery }} · {{ listing.handoff_location }}</div>
       <div class="foot">
         <span>{{ listing.college?.name ?? '未填学院' }}</span>
         <span>{{ formatDateTime(listing.created_at) }}</span>

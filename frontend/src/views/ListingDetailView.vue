@@ -12,6 +12,7 @@ import ListingImages from '@/components/ListingImages.vue'
 import BrandLogo from '@/components/BrandLogo.vue'
 import { useAuthStore } from '@/stores/auth'
 import { fenToYuan, formatDateTime } from '@/utils/format'
+import { catalogRelationLabel, visibleListingContact } from '@/utils/listingPresentation'
 import type { Listing } from '@/types/api'
 
 const route = useRoute()
@@ -29,6 +30,9 @@ const sending = ref(false)
 
 const isMine = computed(
   () => listing.value !== null && auth.user !== null && listing.value.seller.id === auth.user.id,
+)
+const visibleContact = computed(() =>
+  listing.value === null ? null : visibleListingContact(listing.value),
 )
 
 async function load(): Promise<void> {
@@ -131,13 +135,16 @@ function requireLogin(): void {
             <el-descriptions-item label="关联课程">
               <template v-if="listing.course">
                 {{ listing.course.course_code }} {{ listing.course.name }}
+                <el-tag class="relation-tag" size="small" :type="listing.catalog_relation ? 'success' : 'info'">
+                  {{ catalogRelationLabel(listing.catalog_relation) }}
+                </el-tag>
               </template>
               <span v-else class="dim">未关联课程</span>
             </el-descriptions-item>
             <el-descriptions-item label="所属学院">
               {{ listing.college?.name ?? '未填' }}
             </el-descriptions-item>
-            <el-descriptions-item label="自取地点">{{ listing.pickup_location }}</el-descriptions-item>
+            <el-descriptions-item :label="listing.delivery === '买家自取' ? '交接地点' : '可送达范围'">{{ listing.handoff_location }}</el-descriptions-item>
             <el-descriptions-item label="教材信息">
               <span class="dim">
                 {{ [listing.textbook.author, listing.textbook.publisher, listing.textbook.edition, listing.textbook.isbn ? `ISBN ${listing.textbook.isbn}` : ''].filter(Boolean).join(' · ') || '—' }}
@@ -165,16 +172,14 @@ function requireLogin(): void {
 
           <div class="seller-card">
             <div class="seller-line">
-              <b>{{ listing.seller.real_name }}</b>
+              <b>{{ listing.seller.nickname }}</b>
               <span class="dim">{{ listing.seller.grade }}级 · {{ listing.seller.college?.name ?? '未填学院' }}</span>
             </div>
             <div class="seller-line contact">
-              <template v-if="auth.isLoggedIn">
-                联系方式：<b>{{ listing.seller.contact || '对方未填写，请通过留言联系' }}</b>
+              <template v-if="visibleContact !== null">
+                联系方式：<b>{{ visibleContact }}</b>
               </template>
-              <el-button v-else size="small" type="primary" plain @click="requireLogin">
-                登录后查看联系方式
-              </el-button>
+              <span v-else class="dim">成功交换一条该商品下的站内消息后，双方可见自愿填写的联系方式。</span>
             </div>
           </div>
 
@@ -311,6 +316,7 @@ function requireLogin(): void {
 .desc {
   margin-bottom: 16px;
 }
+.relation-tag{margin-left:8px}
 
 .dim {
   color: #909399;

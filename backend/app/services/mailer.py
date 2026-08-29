@@ -25,7 +25,8 @@ async def send_code_email(settings: Settings, to_email: str, code: str) -> None:
         msg,
         hostname=settings.smtp_host,
         port=settings.smtp_port,
-        use_tls=settings.smtp_port == 465,
+        use_tls=settings.smtp_implicit_tls,
+        start_tls=not settings.smtp_implicit_tls,
         username=settings.smtp_user,
         password=settings.smtp_pass,
         timeout=15,
@@ -36,5 +37,5 @@ async def send_code_email_safe(settings: Settings, to_email: str, code: str) -> 
     """后台任务用：发送失败只记日志，不影响主流程。"""
     try:
         await send_code_email(settings, to_email, code)
-    except Exception:
-        logger.exception("验证码邮件发送失败：to=%s", to_email)
+    except Exception as exc:
+        logger.error("验证码邮件发送失败 error_type=%s", type(exc).__name__)

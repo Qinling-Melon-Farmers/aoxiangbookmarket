@@ -14,6 +14,7 @@ from app.core.registry import Registry
 class KV(Protocol):
     async def incr(self, key: str, ttl: int) -> int: ...
     async def set(self, key: str, value: str, ttl: int) -> None: ...
+    async def set_if_absent(self, key: str, value: str, ttl: int) -> bool: ...
     async def get(self, key: str) -> str | None: ...
 
 
@@ -42,13 +43,25 @@ class MemoryKV:
     async def incr(self, key: str, ttl: int) -> int:
         async with self._lock:
             current = self._get_live(key)
-            value = int(current) + 1 if current is not None else 1
-            self._data[key] = (str(value), self._now() + ttl)
+            if current is None:
+                value = 1
+                expires_at = self._now() + ttl
+            else:
+                value = int(current) + 1
+                expires_at = self._data[key][1]
+            self._data[key] = (str(value), expires_at)
             return value
 
     async def set(self, key: str, value: str, ttl: int) -> None:
         async with self._lock:
             self._data[key] = (value, self._now() + ttl)
+
+    async def set_if_absent(self, key: str, value: str, ttl: int) -> bool:
+        async with self._lock:
+            if self._get_live(key) is not None:
+                return False
+            self._data[key] = (value, self._now() + ttl)
+            return True
 
     async def get(self, key: str) -> str | None:
         async with self._lock:
@@ -63,13 +76,21 @@ class RedisKV:
         self._redis = aioredis.from_url(url, decode_responses=True)
 
     async def incr(self, key: str, ttl: int) -> int:
-        value = await self._redis.incr(key)
-        if value == 1:
-            await self._redis.expire(key, ttl)
+        value = await self._redis.eval(
+            "local value=redis.call('INCR', KEYS[1]); "
+            "if value == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]); end; "
+            "return value",
+            1,
+            key,
+            ttl,
+        )
         return int(value)
 
     async def set(self, key: str, value: str, ttl: int) -> None:
         await self._redis.set(key, value, ex=ttl)
+
+    async def set_if_absent(self, key: str, value: str, ttl: int) -> bool:
+        return bool(await self._redis.set(key, value, ex=ttl, nx=True))
 
     async def get(self, key: str) -> str | None:
         return await self._redis.get(key)

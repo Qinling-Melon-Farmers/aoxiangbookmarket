@@ -1,12 +1,11 @@
 """验证码投递通道注册表（AGENTS.md §5.2）。
 
 按注册顺序选择第一个 enabled 的通道：
-- smtp：生产主路径（校园邮箱授权码 / 云邮件推送，全部走 .env）
+- smtp：QQ 邮箱授权码或已验证域名的邮件服务，全部走 .env
 - dev_echo：开发环境回显，无 SMTP 时联调用
 
 扩展新通道（短信、校园通知、人工审核旁路）：新增类并 @code_channels.register。
 """
-
 
 from fastapi import BackgroundTasks
 

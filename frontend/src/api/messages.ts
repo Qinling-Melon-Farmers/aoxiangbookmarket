@@ -1,7 +1,7 @@
 /** 站内留言接口：发送 / 会话列表 / 会话详情。 */
 
 import { http } from './client'
-import type { Conversation, Message, Page, Thread } from '@/types/api'
+import type { Conversation, Message, Page } from '@/types/api'
 
 export const messagesApi = {
   /**
@@ -24,11 +24,15 @@ export const messagesApi = {
       })
     ).data
   },
-  async thread(listingId: number, peerId: number): Promise<Thread> {
+  /** offset=0 由后端返回最新一页，并保证页内按时间正序。 */
+  async thread(listingId: number, peerId: number, limit = 50, offset = 0): Promise<Page<Message>> {
     return (
-      await http.get<Thread>('/messages/thread', {
-        params: { listing_id: listingId, peer_id: peerId },
+      await http.get<Page<Message>>('/messages/thread', {
+        params: { listing_id: listingId, peer_id: peerId, limit, offset },
       })
     ).data
+  },
+  async unreadCount(): Promise<number> {
+    return (await http.get<{ unread: number }>('/messages/unread-count')).data.unread
   },
 }

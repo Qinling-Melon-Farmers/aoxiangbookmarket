@@ -23,6 +23,9 @@ const collegeFilter = ref<number | undefined>(
   route.query.college_id ? Number(route.query.college_id) : undefined,
 )
 const sort = ref<'newest' | 'price_asc' | 'price_desc'>('newest')
+const grade = ref<number | undefined>(route.query.grade ? Number(route.query.grade) : undefined)
+const minPrice = ref<number | undefined>()
+const maxPrice = ref<number | undefined>()
 
 const items = ref<Listing[]>([])
 const total = ref(0)
@@ -31,7 +34,8 @@ const LIMIT = 12
 const loading = ref(false)
 
 const headTitle = computed(() => {
-  if (contextTitle.value) return `《${contextTitle.value}》的在售书籍`
+  if (contextTitle.value && textbookId.value) return `《${contextTitle.value}》的在售书籍`
+  if (contextTitle.value && courseId.value) return `${contextTitle.value}的在售教材`
   if (courseId.value) return '该课程的在售教材'
   return '全部在售教材'
 })
@@ -43,6 +47,9 @@ async function load(): Promise<void> {
       textbook_id: textbookId.value,
       course_id: courseId.value,
       college_id: collegeFilter.value,
+      grade: grade.value,
+      min_price_fen: minPrice.value === undefined ? undefined : Math.round(minPrice.value * 100),
+      max_price_fen: maxPrice.value === undefined ? undefined : Math.round(maxPrice.value * 100),
       sort: sort.value,
       limit: LIMIT,
       offset: (page.value - 1) * LIMIT,
@@ -65,7 +72,7 @@ watch(
   },
 )
 
-watch([collegeFilter, sort], () => {
+watch([collegeFilter, grade, minPrice, maxPrice, sort], () => {
   page.value = 1
   void load()
 })
@@ -85,9 +92,14 @@ onMounted(async () => {
     <div class="list-head">
       <h2 class="title">{{ headTitle }}</h2>
       <div class="filters">
+        <el-button v-if="courseId" type="primary" plain @click="$router.push({ path: '/publish', query: { course_id: String(courseId) } })">发布该课程教材</el-button>
         <el-select v-model="collegeFilter" clearable placeholder="全部院系" class="college-select">
           <el-option v-for="c in colleges" :key="c.id" :label="c.name" :value="c.id" />
         </el-select>
+        <el-input-number v-model="grade" :min="2015" :max="2100" :controls="false" placeholder="卖家年级" class="small-filter" />
+        <el-input-number v-model="minPrice" :min="0" :precision="2" :controls="false" placeholder="最低元" class="small-filter" />
+        <span class="range">至</span>
+        <el-input-number v-model="maxPrice" :min="0" :precision="2" :controls="false" placeholder="最高元" class="small-filter" />
         <el-select v-model="sort" class="sort-select">
           <el-option label="最新发布" value="newest" />
           <el-option label="价格从低到高" value="price_asc" />
@@ -135,7 +147,10 @@ onMounted(async () => {
 .filters {
   display: flex;
   gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
 }
+.small-filter{width:110px}.range{color:#909399;font-size:13px}
 
 .college-select {
   width: 180px;

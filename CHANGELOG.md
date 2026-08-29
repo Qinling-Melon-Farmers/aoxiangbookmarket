@@ -1,6 +1,6 @@
-# 联调变更台账
+# 翱翔书库 · 集成变更记录
 
-记录翱翔书库项目每一轮实际开发、联调和验证结果。本文档是根目录固定工程文档，每轮编程完成后必须追加更新。格式参考《赛博军师》项目台账。
+记录项目每一轮实际开发、联调和验证结果。`CHANGELOG.md` 是根目录固定的追加式工程记录，每轮编程完成并通过验收后更新。
 
 ## 维护规则
 
@@ -92,3 +92,53 @@
 - 验证结果：`npm run build`（含 vue-tsc）通过；浏览器实测截图检查首页/登录/注册三页视觉效果，品牌元素与配色符合预期，布局无错位。
 - 遗留问题：消息页、详情页信息区暂未做深度品牌化（结构为主，观感已统一）；真实校徽如需使用须取得学校授权后放入 assets 替换。
 - 下一步：同 [002]（Phase 4 课程数据、QQ 邮箱 SMTP 实测、Phase 5 部署）。
+
+## [005] 2026-08-29 Phase 4 课程目录接入与 Phase 1 至 3 安全加固
+
+- 范围：设计契约、后端模型/迁移/服务/API/CLI、前端认证与管理页面、Edge/Tampermonkey 课程采集器、Windows 一次性控制器、SQLite/PostgreSQL/Redis/前端 CI；在 `feature/phase4-hardening` 完成，未直接修改 `main`。
+- 产品与隐私契约：
+  - 认证统一为“校园成员认证”，只确认西工大学生资格，不构成实名、姓名、学号或邮箱归属认证；邮箱本地部分不绑定学号，校园邮箱验证码与一卡通人工审核通过后权限相同。
+  - 删除 real_name，student_id 保持私密唯一；公开身份使用允许重复的 nickname，省略时由 `secrets` 生成“用户+8 位数字”。待验证账号只进入资料和认证区，封禁账号不能刷新、重验或使用管理员能力；待验证满 30 日安全过期并释放身份标识。
+  - 一卡通页固定提示只上传正面照片或电子一卡通截图，材料不长期留存；真实图片校验后重编码去元数据，使用私有目录和独立密钥加密，不做 OCR。通过立即删除全部历史材料，拒绝 7 日、待审 30 日后清理，并保留最小审核审计。
+  - 商品交付统一为“买家自取/卖家送达”和 `handoff_location`；公开列表只返回在售商品，联系方式只对卖家、正常管理员或对应商品已有消息的正常参与者解锁。
+- 数据与后端：
+  - 新增 CourseOffering、TeachingUnit、OfferingTextbook、CourseAlias、CatalogImportRun 和认证审核/材料/管理员审计模型；旧课程迁为 legacy 教学班并保留关系，时间戳统一 UTC，SQLite 强制外键，Alembic 支持 PostgreSQL 异步迁移和安全往返。
+  - Course 只保留规范课程号和标准名称；课程别名与教材别名分离。用户发布时选择或内联创建教材，普通课程/教材组合返回 `catalog_relation=false` 和“补充教材”，只有管理员审查关系才显示“教务关联教材”。
+  - 搜索补齐学期、年级、价格范围和分页教学班，SQLite 安全转义 LIKE，PostgreSQL 使用 pg_trgm；修复 ISBN/别名、旧 legacy 暴露、首页 course_id 丢失和教材关联聚合问题。
+  - 修复封禁绕过、并发唯一冲突、匿名登录时序泄露、可信代理 IP、验证码随机数、生产配置强校验、SMTP 465/587 失败关闭、SQL 参数隐藏和管理员密码命令历史问题。
+  - Redis/内存双后端完成注册、登录、发码、审核上传、留言和搜索限流；商品图片流式限额、真实解码重编码、最多 9 张、稳定排序并在事务失败时清理孤儿文件。
+- 前端与管理端：
+  - 注册页完成邮箱/一卡通分支和校园成员资格说明；新增一卡通上传/状态、管理员审核、课程/教材修订及别名维护页面。
+  - 待验证账号可访问资料页但被隔离于业务区；联系方式解锁、非在售可见性、两种交付方式、统一 422 错误和真实未读总数已同步。
+  - 消息列表/线程统一分页并支持继续加载；请求序号、latest-wins 和取消/清理机制修复消息轮询与私有材料切换竞态及对象 URL 泄漏。
+- Phase 4 实机结果：
+  - 专用采集器只翻页读取“全校开课查询”，不访问教学班详情，不解析教材，不采教师、人数、地点、成绩、学号、Cookie 或其他个人数据；一次性 nonce 结束后清除，控制器恢复原标签页且不关闭现有 Edge。
+  - 四学期为 2025-2026-1、2025-2026-2、2025-2026-3、2026-2027-1，教学班数依次 5,223、4,729、208、5,302，合计 15,462；规范 Course 5,997，TeachingUnit 0，本批教材新增与 OfferingTextbook 均为 0，`textbook_capture_mode=deferred_to_listing`；库内原有 2 条用户教材和 4 条商品记录保持不变。
+  - catalog SHA-256 为 `f610478caa5cda2e1369e70fb6c2cd923d5e7498e2099f815185bd8efb87fab5`；首次 apply 新增 21,459 项。旧验收口径下曾做一次零变更 apply；流程修订后不再重复真实写入，最终同文件 validate 通过，只读 dry-run 为 added/updated/deactivated/conflicts/errors 全 0、unchanged 30,924。
+  - 导入前备份 `aoxiang-pre-phase4-20260829-180944.db` 的 SHA-256 为 `2233D6EAB05CB6CD5543C7F233ED24A5D458DFA290C0641D864B2FBB493E2B22`。真实数据库、备份、capture、catalog、workbook、样本和报告全部受忽略规则保护，未进入 Git。
+- 验证结果：
+  - 本地 `ruff check app tests alembic`、`ruff format --check app tests alembic` 通过；完整 pytest 为 `123 passed, 2 skipped`；全新 SQLite 迁移 `upgrade -> downgrade base -> upgrade head`、外键和 metadata 漂移检查通过。
+  - 前端 29 个 Vitest 与 `npm run build` 通过；Element Plus 主 chunk 约 1.1 MB 警告不阻断本轮。
+  - API 七步冒烟通过；独立无痕 Edge 实际渲染注册双路径、校园成员资格说明、商品课程/教材/昵称和“补充教材”标识，所有临时 profile、DOM 和测试数据库已清理。
+  - 采集器 Node fixture、控制器 PowerShell AST、nonce/DOM 变化/登录失效、协议、事务回滚、别名、图片、限流、权限矩阵和竞态回归通过。
+  - [GitHub Actions 33256157760](https://github.com/Qinling-Melon-Farmers/aoxiangbookmarket/actions/runs/33256157760) 中 SQLite、PostgreSQL 16 + Redis 7、前端测试与构建全部成功；PostgreSQL 另验迁移往返、四个 pg_trgm GIN 索引和查询计划。
+- 遗留问题：真实 SMTP 投递、Docker Compose 上云、HTTPS、备份恢复演练和压测留到 Phase 5；本次教务页面无可确认开课单位列，因此 TeachingUnit 暂为 0；收藏、举报、对象存储和硕博支持仍属 Phase 6。
+- 下一步：进入 Phase 5，先配置真实邮件通道和生产密钥，再完成容器部署、HTTPS、备份恢复与压测；不得重复真实课程 apply，仅在新目录数据到来时执行 validate、dry-run 和一次显式 apply。
+
+## [006] 2026-08-29 GitHub 首页优化与公开路径规范化
+
+- 范围：README、公开工程文档、Git 路径规范、GitHub About 元数据；不修改业务代码、真实数据库、抓取原始数据或项目所有者参考脚本。
+- 具体改动：
+  - README 重构为 GitHub 项目首页，补齐开发状态、核心能力、隐私与业务边界、可复现快速开始、Phase 4 数据快照、CI 验证范围、路线图、文档导航与许可证入口。
+  - 使用隔离临时 SQLite 和虚构演示账号实际渲染首页、游客商品详情及登录后的“我的发布”，逐张确认不含真实学号、邮箱、联系方式、审核材料或教务凭据后，将三张 PNG 纳入 `docs/assets`；临时数据库、上传目录、登录引导页和独立 Edge profile 已全部删除。
+  - 将根目录集成记录统一为 `CHANGELOG.md`，将两份 Phase 4 文档改为 `docs/course-crawler-notes.md` 与 `docs/phase-4-course-catalog-design.md`，同步全部引用；删除五个非空目录中的冗余 `.gitkeep`，保留空 `deploy` 目录的占位文件。
+  - 在 AGENTS.md 固化公开路径命名规则：跟踪路径使用 ASCII，按文件类型采用约定大写、kebab-case、snake_case、PascalCase 或既有 camelCase，并禁止空格、平台保留名、尾随点/空格、临时后缀和大小写冲突；被忽略的所有者参考脚本保持原名且未修改、未提交。
+  - 将管理员 CLI 文档字符串中的旧学号与邮箱示例替换为明显的全零占位学号和演示邮箱，避免公开源码中的示例被误认成个人信息；命令行为不变。
+  - GitHub 仓库名保持 `aoxiangbookmarket`，Homepage 在 Phase 5 上线前保持为空；About 描述更新为校园二手教材信息撮合定位，并配置 fastapi、vue3、typescript、postgresql、redis、sqlalchemy、nwpu、campus-marketplace、second-hand-books、textbook-marketplace 共 10 个 Topics。
+- 验证结果：
+  - README 三张截图分别为 1440×1100、1440×960、1440×900，总计约 339 KiB；Markdown 本地相对链接全部可解析，旧中文路径与截图临时凭据引用均为 0，代码和文档 emoji 扫描为 0。
+  - 文件审计确认待提交路径均为 ASCII 且不含空格、Windows 保留名、尾随点/空格、大小写冲突或非 NFC 名；最终只保留 `deploy/.gitkeep`，数据库与原始采集产物继续被忽略。
+  - 后端 `ruff check` 与 `ruff format --check` 通过，pytest 为 `123 passed, 2 skipped`；前端 29 个 Vitest、TypeScript 类型检查和生产构建通过。
+  - GitHub 元数据通过认证 API 写后回读：仓库描述精确一致、10 个 Topics 精确一致、Homepage 为空，更新过程未改变本地工作树。
+- 遗留问题：Element Plus 主 JS chunk 仍约 1.1 MB，按需拆包留到后续；生产站点与 Homepage 等 Phase 5 部署完成后再配置。默认分支 README 需在功能分支评审合并后才会更新，本轮不直接修改 main。
+- 下一步：推送 `feature/phase4-hardening` 并等待 GitHub Actions 全绿；评审合并后进入 Phase 5。

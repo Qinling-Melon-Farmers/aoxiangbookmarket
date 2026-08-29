@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-sqlite:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -el {0}
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          activate-environment: aoxiang
+          environment-file: backend/environment.yml
+          auto-activate-base: false
+      - name: Lint and formatting
+        run: |
+          ruff check app tests alembic
+          ruff format --check app tests alembic
+      - name: SQLite migration and tests
+        env:
+          DATABASE_URL: sqlite+aiosqlite:///./ci.sqlite3
+          VERIFICATION_ENCRYPTION_KEY: ci-only-verification-key
+        run: |
+          alembic upgrade head
+          alembic check
+          python -m pytest
+      - name: SQLite API smoke
+        env:
+          APP_ENV: dev
+          DATABASE_URL: sqlite+aiosqlite:///./ci-smoke.sqlite3
+          VERIFICATION_ENCRYPTION_KEY: ci-only-verification-key
+          SMTP_FROM: no-reply@example.com
+          SMOKE_BASE_URL: http://127.0.0.1:8000/api/v1
+        run: |
+          alembic upgrade head
+          python -m app.cli seed-colleges
+          uvicorn app.main:app --host 127.0.0.1 --port 8000 > ../ci-smoke-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8000/api/v1/health >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8000/api/v1/health >/dev/null
+          python ../scripts/smoke_test.py
+
+  backend-postgres-redis:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: aoxiang
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d aoxiang"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    defaults:
+      run:
+        shell: bash -el {0}
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          activate-environment: aoxiang
+          environment-file: backend/environment.yml
+          auto-activate-base: false
+      - name: PostgreSQL migration round trip
+        env: &backend-env
+          DATABASE_URL: postgresql+asyncpg://postgres:postgres@127.0.0.1:5432/aoxiang
+          REDIS_URL: redis://127.0.0.1:6379/0
+          TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@127.0.0.1:5432/aoxiang
+          TEST_REDIS_URL: redis://127.0.0.1:6379/15
+          REQUIRE_EXTERNAL_SERVICES: "1"
+          VERIFICATION_ENCRYPTION_KEY: ci-only-verification-key
+        run: |
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
+          alembic upgrade head
+          alembic check
+      - name: PostgreSQL migrated schema and query plan
+        env: *backend-env
+        run: CHECK_MIGRATED_POSTGRES_SCHEMA=1 python -m pytest tests/test_postgres_migrated_schema.py -q
+      - name: PostgreSQL and Redis tests
+        env: *backend-env
+        run: |
+          set +e
+          python -m pytest --tb=short 2>&1 | tee pytest-postgres.log
+          test_status=${PIPESTATUS[0]}
+          if [ "$test_status" -ne 0 ]; then
+            failures=$(grep -E '^(FAILED|ERROR)' pytest-postgres.log | tail -n 20 | tr '\n' ';' || true)
+            echo "::error title=PostgreSQL pytest failures::$failures"
+          fi
+          exit "$test_status"
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

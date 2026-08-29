@@ -1,4 +1,4 @@
-from sqlalchemy import ForeignKey, Index, Integer, String, Text
+from sqlalchemy import ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -10,22 +10,19 @@ class Listing(TimestampMixin, Base):
         Index("ix_listings_status_created", "status", "created_at"),
         Index("ix_listings_textbook_status", "textbook_id", "status"),
         Index("ix_listings_college_status", "college_id", "status"),
+        Index("ix_listings_price_fen", "price_fen"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     seller_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     textbook_id: Mapped[int] = mapped_column(ForeignKey("textbooks.id"))
-    course_id: Mapped[int | None] = mapped_column(
-        ForeignKey("courses.id"), nullable=True
-    )
+    course_id: Mapped[int | None] = mapped_column(ForeignKey("courses.id"), nullable=True)
     # 冗余学院字段便于按学院筛选；默认取卖家所在学院
-    college_id: Mapped[int | None] = mapped_column(
-        ForeignKey("colleges.id"), nullable=True
-    )
+    college_id: Mapped[int | None] = mapped_column(ForeignKey("colleges.id"), nullable=True)
     price_fen: Mapped[int] = mapped_column(Integer)  # 单位：分
     condition: Mapped[str] = mapped_column(String(16))  # 全新/九成新/八成新及以下
-    delivery: Mapped[str] = mapped_column(String(16), default="自取")
-    pickup_location: Mapped[str] = mapped_column(String(255))
+    delivery: Mapped[str] = mapped_column(String(16), default="买家自取")
+    handoff_location: Mapped[str] = mapped_column(String(255))
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(16), default="在售", index=True)
     views: Mapped[int] = mapped_column(Integer, default=0)
@@ -39,6 +36,9 @@ class Listing(TimestampMixin, Base):
 
 class ListingImage(TimestampMixin, Base):
     __tablename__ = "listing_images"
+    __table_args__ = (
+        UniqueConstraint("listing_id", "sort", name="uq_listing_images_listing_sort"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     listing_id: Mapped[int] = mapped_column(

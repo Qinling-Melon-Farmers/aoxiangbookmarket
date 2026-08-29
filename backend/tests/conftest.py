@@ -1,4 +1,6 @@
-"""pytest 公共夹具：独立 SQLite 测试库 + 内存限流 + 开发态验证码回显。"""
+"""pytest 公共夹具：默认临时 SQLite，可由 CI 切换 PostgreSQL/Redis。"""
+
+import os
 
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
@@ -7,7 +9,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from app.core.config import Settings
 from app.core.security import hash_password
 from app.db.base import Base
-from app.db.session import get_session_factory
+from app.db.session import dispose_session_factories, get_session_factory
 from app.main import create_app
 from app.models import College, Course, User
 from app.models.enums import USER_ACTIVE
@@ -20,18 +22,40 @@ async def _reset_process_caches():
     """进程级缓存（KV 后端实例）跨测试清理，避免限流窗口串场。"""
     from app.services import kv
 
+    redis_url = os.environ.get("TEST_REDIS_URL")
+    redis_client = None
+    if redis_url:
+        import redis.asyncio as aioredis
+
+        redis_client = aioredis.from_url(redis_url)
+        await redis_client.flushdb()
     kv._instances.clear()
     yield
-    kv._instances.clear()
+    try:
+        kv._instances.clear()
+        if redis_client is not None:
+            await redis_client.flushdb()
+            await redis_client.aclose()
+    finally:
+        # TEST_DATABASE_URL 在 PostgreSQL CI 中跨测试相同；每个测试却使用独立事件循环。
+        # 必须在当前循环结束前关闭 asyncpg 连接池，禁止缓存连接跨循环复用。
+        await dispose_session_factories()
 
 
 def make_settings(tmp_path) -> Settings:
+    database_url = os.environ.get(
+        "TEST_DATABASE_URL",
+        f"sqlite+aiosqlite:///{(tmp_path / 'test.db').as_posix()}",
+    )
     return Settings(
         _env_file=None,
         app_env="dev",
         secret_key="test-secret-0123456789abcdef-0123456789abcdef",
-        database_url=f"sqlite+aiosqlite:///{(tmp_path / 'test.db').as_posix()}",
+        database_url=database_url,
+        redis_url=os.environ.get("TEST_REDIS_URL") or None,
         upload_dir=str(tmp_path / "uploads"),
+        private_upload_dir=str(tmp_path / "private_uploads"),
+        verification_encryption_key="test-verification-encryption-key",
     )
 
 
@@ -51,6 +75,7 @@ async def db(settings):
 async def app(settings, tmp_path):
     engine = create_async_engine(settings.database_url)
     async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
     await engine.dispose()
 
@@ -68,8 +93,6 @@ async def app(settings, tmp_path):
             Course(
                 course_code="MATH0001",
                 name="高等数学A（上）",
-                term="2025-2026-1",
-                college_id=1,
             )
         )
         await db.commit()
@@ -91,16 +114,22 @@ async def create_verified_user(
         f"{BASE}/auth/register",
         json={
             "student_id": student_id,
-            "real_name": "测试用户",
+            "nickname": "测试用户",
             "grade": 2023,
             "college_id": college_id,
-            "email": email,
+            "campus_email": email,
             "password": "password123",
+            "verification_method": "email",
         },
     )
     assert response.status_code == 200, response.text
-    code = response.json()["dev_code"]
-    response = await client.post(f"{BASE}/auth/verify-email", json={"email": email, "code": code})
+    registration = response.json()
+    code = registration["dev_code"]
+    response = await client.post(
+        f"{BASE}/auth/verify-email",
+        json={"campus_email": email, "code": code},
+        headers={"Authorization": f"Bearer {registration['verification_token']}"},
+    )
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -110,11 +139,12 @@ async def make_admin(db, *, email: str = "admin@mail.nwpu.edu.cn", student_id: s
     db.add(
         User(
             student_id=student_id,
-            real_name="管理员",
+            nickname="管理员",
             grade=2022,
             college_id=None,
-            email=email,
+            campus_email=email,
             password_hash=hash_password("password123"),
+            verification_method="email",
             role="admin",
             status=USER_ACTIVE,
         )
