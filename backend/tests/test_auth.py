@@ -502,7 +502,7 @@ async def test_pending_account_cleanup_releases_student_id(client, db, settings)
     submitted = await _submit_card(client, registration)
     assert submitted.status_code == 201
     user = await db.scalar(select(User).where(User.student_id == "2022300011"))
-    user.created_at = (verification_service._utcnow() - timedelta(days=31)).replace(tzinfo=None)
+    user.created_at = verification_service._utcnow() - timedelta(days=31)
     await db.commit()
 
     cleaned = await verification_service.cleanup_retained_materials(db, settings)
@@ -527,7 +527,7 @@ async def test_registration_lazily_releases_expired_identity_and_materials(clien
     submitted = await _submit_card(client, registration)
     assert submitted.status_code == 201
     old_user = await db.scalar(select(User).where(User.student_id == "2022300027"))
-    old_user.created_at = (verification_service._utcnow() - timedelta(days=31)).replace(tzinfo=None)
+    old_user.created_at = verification_service._utcnow() - timedelta(days=31)
     material = await db.scalar(select(VerificationMaterial))
     material_path = Path(settings.private_upload_dir) / material.storage_key
     assert material_path.exists()
@@ -565,7 +565,7 @@ async def test_registration_lazily_releases_expired_email(client, db):
         password_hash=hash_password("password123"),
         verification_method="email",
         status=USER_PENDING,
-        created_at=(verification_service._utcnow() - timedelta(days=31)).replace(tzinfo=None),
+        created_at=verification_service._utcnow() - timedelta(days=31),
     )
     db.add(old_user)
     await db.commit()

@@ -113,7 +113,15 @@ jobs:
         run: CHECK_MIGRATED_POSTGRES_SCHEMA=1 python -m pytest tests/test_postgres_migrated_schema.py -q
       - name: PostgreSQL and Redis tests
         env: *backend-env
-        run: python -m pytest
+        run: |
+          set +e
+          python -m pytest --tb=short 2>&1 | tee pytest-postgres.log
+          test_status=${PIPESTATUS[0]}
+          if [ "$test_status" -ne 0 ]; then
+            failures=$(grep -E '^(FAILED|ERROR)' pytest-postgres.log | tail -n 20 | tr '\n' ';' || true)
+            echo "::error title=PostgreSQL pytest failures::$failures"
+          fi
+          exit "$test_status"
 
   frontend:
     runs-on: ubuntu-latest
