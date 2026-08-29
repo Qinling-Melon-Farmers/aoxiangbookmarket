@@ -1,6 +1,6 @@
-# 联调变更台账
+# 翱翔书库 · 集成变更记录
 
-记录翱翔书库项目每一轮实际开发、联调和验证结果。本文档是根目录固定工程文档，每轮编程完成后必须追加更新。格式参考《赛博军师》项目台账。
+记录项目每一轮实际开发、联调和验证结果。`CHANGELOG.md` 是根目录固定的追加式工程记录，每轮编程完成并通过验收后更新。
 
 ## 维护规则
 
@@ -124,3 +124,21 @@
   - [GitHub Actions 33256157760](https://github.com/Qinling-Melon-Farmers/aoxiangbookmarket/actions/runs/33256157760) 中 SQLite、PostgreSQL 16 + Redis 7、前端测试与构建全部成功；PostgreSQL 另验迁移往返、四个 pg_trgm GIN 索引和查询计划。
 - 遗留问题：真实 SMTP 投递、Docker Compose 上云、HTTPS、备份恢复演练和压测留到 Phase 5；本次教务页面无可确认开课单位列，因此 TeachingUnit 暂为 0；收藏、举报、对象存储和硕博支持仍属 Phase 6。
 - 下一步：进入 Phase 5，先配置真实邮件通道和生产密钥，再完成容器部署、HTTPS、备份恢复与压测；不得重复真实课程 apply，仅在新目录数据到来时执行 validate、dry-run 和一次显式 apply。
+
+## [006] 2026-08-29 GitHub 首页优化与公开路径规范化
+
+- 范围：README、公开工程文档、Git 路径规范、GitHub About 元数据；不修改业务代码、真实数据库、抓取原始数据或项目所有者参考脚本。
+- 具体改动：
+  - README 重构为 GitHub 项目首页，补齐开发状态、核心能力、隐私与业务边界、可复现快速开始、Phase 4 数据快照、CI 验证范围、路线图、文档导航与许可证入口。
+  - 使用隔离临时 SQLite 和虚构演示账号实际渲染首页、游客商品详情及登录后的“我的发布”，逐张确认不含真实学号、邮箱、联系方式、审核材料或教务凭据后，将三张 PNG 纳入 `docs/assets`；临时数据库、上传目录、登录引导页和独立 Edge profile 已全部删除。
+  - 将根目录集成记录统一为 `CHANGELOG.md`，将两份 Phase 4 文档改为 `docs/course-crawler-notes.md` 与 `docs/phase-4-course-catalog-design.md`，同步全部引用；删除五个非空目录中的冗余 `.gitkeep`，保留空 `deploy` 目录的占位文件。
+  - 在 AGENTS.md 固化公开路径命名规则：跟踪路径使用 ASCII，按文件类型采用约定大写、kebab-case、snake_case、PascalCase 或既有 camelCase，并禁止空格、平台保留名、尾随点/空格、临时后缀和大小写冲突；被忽略的所有者参考脚本保持原名且未修改、未提交。
+  - 将管理员 CLI 文档字符串中的旧学号与邮箱示例替换为明显的全零占位学号和演示邮箱，避免公开源码中的示例被误认成个人信息；命令行为不变。
+  - GitHub 仓库名保持 `aoxiangbookmarket`，Homepage 在 Phase 5 上线前保持为空；About 描述更新为校园二手教材信息撮合定位，并配置 fastapi、vue3、typescript、postgresql、redis、sqlalchemy、nwpu、campus-marketplace、second-hand-books、textbook-marketplace 共 10 个 Topics。
+- 验证结果：
+  - README 三张截图分别为 1440×1100、1440×960、1440×900，总计约 339 KiB；Markdown 本地相对链接全部可解析，旧中文路径与截图临时凭据引用均为 0，代码和文档 emoji 扫描为 0。
+  - 文件审计确认待提交路径均为 ASCII 且不含空格、Windows 保留名、尾随点/空格、大小写冲突或非 NFC 名；最终只保留 `deploy/.gitkeep`，数据库与原始采集产物继续被忽略。
+  - 后端 `ruff check` 与 `ruff format --check` 通过，pytest 为 `123 passed, 2 skipped`；前端 29 个 Vitest、TypeScript 类型检查和生产构建通过。
+  - GitHub 元数据通过认证 API 写后回读：仓库描述精确一致、10 个 Topics 精确一致、Homepage 为空，更新过程未改变本地工作树。
+- 遗留问题：Element Plus 主 JS chunk 仍约 1.1 MB，按需拆包留到后续；生产站点与 Homepage 等 Phase 5 部署完成后再配置。默认分支 README 需在功能分支评审合并后才会更新，本轮不直接修改 main。
+- 下一步：推送 `feature/phase4-hardening` 并等待 GitHub Actions 全绿；评审合并后进入 Phase 5。

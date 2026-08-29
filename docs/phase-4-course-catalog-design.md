@@ -411,7 +411,7 @@ SQLite 测试必须开启外键；上线前在 PostgreSQL 验证迁移、约束�
 - 真实 PostgreSQL 完成迁移、重复导入和 pg_trgm 搜索验证。
 - 导入前创建数据库备份；错误数据通过恢复备份或修正后的幂等导入处理，禁止手改生产表。
 
-实际落地后同步 AGENTS.md、README.md、HANDOFF.md，并由主代理向《联调变更台账.md》追加新轮次。
+实际落地后同步 [AGENTS.md](../AGENTS.md)、[README.md](../README.md)、[HANDOFF.md](../HANDOFF.md)，并由主代理向 [CHANGELOG.md](../CHANGELOG.md) 追加新轮次。
 
 ### 9.1 2026-08-29 实机结果
 

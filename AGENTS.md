@@ -1,7 +1,7 @@
 # 翱翔书库 · 项目约定与规划（AGENTS.md）
 
 > 本文件是全项目的唯一事实来源。任何 AI 助手或新加入的开发者，动手前必须完整阅读。
-> 产品决策或接口契约变化时，顺序固定为：先修订本文件，再改设计文档与代码，最后追加《联调变更台账.md》。
+> 产品决策或接口契约变化时，顺序固定为：先修订本文件，再改设计文档与代码，最后追加 `CHANGELOG.md`。
 
 ---
 
@@ -42,7 +42,7 @@
 
 ### 0.4 集成纪律
 
-- 接口变更必须同步后端 schema、frontend/src/types/api.ts、调用层和《联调变更台账.md》。
+- 接口变更必须同步后端 schema、frontend/src/types/api.ts、调用层和 `CHANGELOG.md`。
 - 数据库结构变化必须有 Alembic 迁移，禁止手改数据库。
 - 每轮收口至少通过：ruff check、pytest、uvicorn 主链路冒烟、前端 npm run build。
 - 涉及 PostgreSQL 特性的改动必须在真实 PostgreSQL 上补验；SQLite 通过不等于上线可用。
@@ -121,10 +121,10 @@ aoxiang-books/
 ├── AGENTS.md
 ├── HANDOFF.md
 ├── README.md
-├── 联调变更台账.md
+├── CHANGELOG.md
 ├── docs/
-│   ├── 教务系统抓取笔记.md
-│   └── Phase4课程数据采集与导入设计.md
+│   ├── course-crawler-notes.md
+│   └── phase-4-course-catalog-design.md
 ├── backend/
 │   ├── environment.yml
 │   ├── alembic/
@@ -311,7 +311,7 @@ SMTP_FROM=翱翔书库 <sender@qq.com>
 
 ## 7. Phase 4 课程数据采集与导入
 
-正式契约见 docs/Phase4课程数据采集与导入设计.md；本节是不可违背的上位约束。
+正式契约见 `docs/phase-4-course-catalog-design.md`；本节是不可违背的上位约束。
 
 ### 7.1 数据来源与范围
 
@@ -411,6 +411,8 @@ SMTP_FROM=翱翔书库 <sender@qq.com>
 - 功能开发使用 feature/xxx 分支；提交格式为“类型: 中文描述”，类型限 feat、fix、docs、refactor、test、chore。
 - 禁止提交 .env、凭据、Cookie、浏览器 profile、数据库、上传用户图片、审核图片、原始采集数据、个人信息、node_modules、dist、缓存目录。
 - 工作区可能含项目所有者未跟踪的参考文件，不得擅自删除、改写或提交。
+- Git 跟踪路径统一使用 ASCII：根级工程元文档使用约定大写名（如 `README.md`、`CHANGELOG.md`），`docs`、脚本和 Schema 使用小写 kebab-case，Python 使用 snake_case，Vue SFC 使用 PascalCase，TypeScript 模块沿用项目既有 camelCase。
+- 文件名禁止空格、平台保留名、尾随点或空格、临时后缀以及仅大小写不同的路径；工具约定的双扩展名（如 `.user.js`、`.d.ts`、`.py.mako`）保留。未跟踪且已忽略的所有者参考文件不受远端路径规范影响。
 
 ### 10.4 常用命令
 
@@ -449,4 +451,4 @@ npm run build
 | Phase 5 | Docker Compose、HTTPS、备份、生产配置与压测 | 未开始 |
 | Phase 6 | 收藏、举报、对象存储、硕士/博士支持 | 未开始 |
 
-交接现状见 HANDOFF.md；已经实际落地的每轮变更见《联调变更台账.md》。
+交接现状见 `HANDOFF.md`；已经实际落地的每轮变更见 `CHANGELOG.md`。

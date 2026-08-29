@@ -1,7 +1,7 @@
 # 教务系统抓取笔记
 
 > 本文只记录参考脚本和页面协议来源，不是实施规格。
-> 正式契约见 docs/Phase4课程数据采集与导入设计.md，上位约束见 AGENTS.md。
+> 正式契约见 [Phase 4 课程数据采集与导入设计](phase-4-course-catalog-design.md)，上位约束见 [AGENTS.md](../AGENTS.md)。
 
 ## 1. 参考来源
 

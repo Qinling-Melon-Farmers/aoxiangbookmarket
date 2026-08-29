@@ -14,14 +14,14 @@
 - Edge 自动化已采集四学期课程目录并完成首次导入；教材按批准范围延后到用户发布售书时收录。
 - 本地后端为 `123 passed, 2 skipped`，Ruff 检查和格式检查通过；前端 29 个 Vitest 与生产构建通过。
 - SQLite API 七步冒烟和独立 Edge 渲染冒烟通过；[GitHub Actions 33256157760](https://github.com/Qinling-Melon-Farmers/aoxiangbookmarket/actions/runs/33256157760) 的 SQLite、PostgreSQL 16 + Redis 7、前端三项任务全部通过。
-- 联调变更台账已追加 [005]；真实 SMTP 投递和 Phase 5 部署仍未执行。
+- `CHANGELOG.md` 已追加 [006]；真实 SMTP 投递和 Phase 5 部署仍未执行。
 
 ## 2. 必读顺序
 
 1. AGENTS.md：产品、权限、数据模型和工程硬约束。
-2. docs/Phase4课程数据采集与导入设计.md：正式采集、JSON、workbook 和导入规格。
-3. docs/教务系统抓取笔记.md：参考脚本及页面协议来源。
-4. 联调变更台账.md：已经落地的历史轮次，只追加不回改。
+2. `docs/phase-4-course-catalog-design.md`：正式采集、JSON、workbook 和导入规格。
+3. `docs/course-crawler-notes.md`：参考脚本及页面协议来源。
+4. `CHANGELOG.md`：已经落地的历史轮次，只追加不回改。
 5. frontend/README.md：前端启动和目录约定。
 
 ## 3. 已批准的产品契约

@@ -2,8 +2,8 @@
 
   conda activate aoxiang && cd backend
   python -m app.cli seed-colleges
-  python -m app.cli create-admin --student-id 2022300258 --nickname 管理员 \
-      --campus-email admin@mail.nwpu.edu.cn [--grade 2022]
+  python -m app.cli create-admin --student-id 000000000000000 --nickname 管理员 \
+      --campus-email demo-admin@mail.nwpu.edu.cn [--grade 2022]
 """
 
 import argparse
