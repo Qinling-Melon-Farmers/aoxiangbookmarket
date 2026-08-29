@@ -2,8 +2,13 @@
 
 from io import BytesIO
 
+import pytest
 from conftest import BASE, auth_header, create_verified_user, make_admin
 from PIL import Image
+
+from app.core.errors import PermissionDenied
+from app.services import auth_service
+from app.services.kv import MemoryKV
 
 
 def _png_bytes() -> bytes:
@@ -74,7 +79,12 @@ async def test_login_ip_rate_limit_allows_n_and_rejects_n_plus_one(client, db, s
     _assert_rate_limited(blocked)
 
 
-async def test_send_code_email_interval_and_daily_boundaries(client, settings):
+async def test_send_code_email_interval_and_daily_boundaries(
+    client,
+    db,
+    settings,
+    monkeypatch,
+):
     assert settings.code_resend_interval_seconds == 60
     assert settings.code_daily_limit == 10
 
@@ -91,27 +101,36 @@ async def test_send_code_email_interval_and_daily_boundaries(client, settings):
     )
     _assert_rate_limited(interval_blocked)
 
-    settings.code_resend_interval_seconds = 0
+    isolated_kv = MemoryKV()
+    clock = 0.0
+    monkeypatch.setattr(isolated_kv, "_now", lambda: clock)
     settings.code_daily_limit = 2
-    daily_account = await _register_email(
-        client,
-        "2022400202",
-        "rate-daily@mail.nwpu.edu.cn",
+    await auth_service.issue_code(
+        db,
+        isolated_kv,
+        settings,
+        campus_email="rate-daily@mail.nwpu.edu.cn",
+        ip="127.0.0.1",
     )
-    assert daily_account.status_code == 200
-    headers = {"Authorization": f"Bearer {daily_account.json()['verification_token']}"}
-    allowed = await client.post(
-        f"{BASE}/auth/send-code",
-        json={"campus_email": "rate-daily@mail.nwpu.edu.cn"},
-        headers=headers,
+    clock = 61.0
+    await auth_service.issue_code(
+        db,
+        isolated_kv,
+        settings,
+        campus_email="rate-daily@mail.nwpu.edu.cn",
+        ip="127.0.0.1",
     )
-    blocked = await client.post(
-        f"{BASE}/auth/send-code",
-        json={"campus_email": "rate-daily@mail.nwpu.edu.cn"},
-        headers=headers,
-    )
-    assert allowed.status_code == 200, allowed.text
-    _assert_rate_limited(blocked)
+    clock = 122.0
+    with pytest.raises(PermissionDenied) as blocked:
+        await auth_service.issue_code(
+            db,
+            isolated_kv,
+            settings,
+            campus_email="rate-daily@mail.nwpu.edu.cn",
+            ip="127.0.0.1",
+        )
+    assert blocked.value.status_code == 429
+    assert blocked.value.code == "rate_limited"
 
 
 async def test_send_code_ip_rate_limit_allows_n_and_rejects_n_plus_one(client, settings):

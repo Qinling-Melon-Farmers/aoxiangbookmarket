@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from app.core.config import Settings
 from app.core.security import hash_password
 from app.db.base import Base
-from app.db.session import get_session_factory
+from app.db.session import dispose_session_factories, get_session_factory
 from app.main import create_app
 from app.models import College, Course, User
 from app.models.enums import USER_ACTIVE
@@ -31,10 +31,15 @@ async def _reset_process_caches():
         await redis_client.flushdb()
     kv._instances.clear()
     yield
-    kv._instances.clear()
-    if redis_client is not None:
-        await redis_client.flushdb()
-        await redis_client.aclose()
+    try:
+        kv._instances.clear()
+        if redis_client is not None:
+            await redis_client.flushdb()
+            await redis_client.aclose()
+    finally:
+        # TEST_DATABASE_URL 在 PostgreSQL CI 中跨测试相同；每个测试却使用独立事件循环。
+        # 必须在当前循环结束前关闭 asyncpg 连接池，禁止缓存连接跨循环复用。
+        await dispose_session_factories()
 
 
 def make_settings(tmp_path) -> Settings:
