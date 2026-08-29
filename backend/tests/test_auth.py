@@ -620,15 +620,14 @@ async def test_email_code_endpoints_require_matching_verification_session(client
     )
     assert mismatched_verify.status_code == 403
 
-    from app.services import kv
-
-    kv._instances.clear()
     own_send = await client.post(
         f"{BASE}/auth/send-code",
         json={"campus_email": "owner-a@mail.nwpu.edu.cn"},
         headers=first_headers,
     )
-    assert own_send.status_code == 200
+    # 注册刚签发过验证码，匹配会话应通过 ownership 检查并进入邮箱 60 秒限流。
+    assert own_send.status_code == 429
+    assert own_send.json()["error"]["code"] == "rate_limited"
 
 
 async def test_verification_token_can_only_query_approved_status(client, db):

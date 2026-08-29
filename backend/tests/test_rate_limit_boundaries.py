@@ -133,10 +133,13 @@ async def test_send_code_email_interval_and_daily_boundaries(
     assert blocked.value.code == "rate_limited"
 
 
-async def test_send_code_ip_rate_limit_allows_n_and_rejects_n_plus_one(client, settings):
+async def test_send_code_ip_rate_limit_allows_n_and_rejects_n_plus_one(
+    client,
+    settings,
+    monkeypatch,
+):
     assert settings.send_code_ip_rate_limit == "10/hour"
     settings.send_code_ip_rate_limit = "2/hour"
-    settings.code_resend_interval_seconds = 0
 
     accounts = []
     for index in range(3):
@@ -147,6 +150,13 @@ async def test_send_code_ip_rate_limit_allows_n_and_rejects_n_plus_one(client, s
         )
         assert account.status_code == 200, account.text
         accounts.append(account.json())
+
+    # 本测试只验证 HTTP IP 桶；隔离邮箱 60 秒/每日桶，避免依赖不同 KV 后端的 TTL 细节。
+    async def deliver_without_email_bucket(*args, **kwargs) -> str:
+        del args, kwargs
+        return "123456"
+
+    monkeypatch.setattr(auth_service, "issue_code", deliver_without_email_bucket)
 
     responses = []
     for index, account in enumerate(accounts):
