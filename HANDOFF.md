@@ -1,111 +1,216 @@
 # HANDOFF · 交接文档
 
-> 给下一个接手的人（或下一轮 AI 会话）：读完本文 + `AGENTS.md` 即可继续开发。
-> 本文档描述 2026-08-29 交付时的状态，之后以《联调变更台账.md》最新轮次为准。
+> 快照日期：2026-08-29。
+> AGENTS.md 是唯一事实来源；本文件只记录当前基线、正在实施的批准改造和操作入口。
 
-## 1. 一句话现状
+## 1. 当前状态
 
-后端 Phase 1/2 + 前端 Phase 3 已完成并验证：FastAPI 全套接口 19 个 pytest 与冒烟全绿；Vue3 + Vite + TS + Element Plus 前端 8 个页面全部落地，注册→验证→发布→搜索→留言→我的发布主链路已在浏览器端到端走通。剩 Phase 4（课程数据抓取导入）、Phase 5（部署）、SMTP 实测。
+最后一个完整验证基线为：
 
-## 2. 必读文档（按顺序）
+- 后端 Phase 1/2 已有认证、商品、搜索、留言和管理基础接口。
+- 后端基线为 19 个 pytest、ruff 和冒烟通过。
+- 前端 Phase 3 已有 8 个页面，注册、邮箱验证、发布、搜索、留言和我的发布主链路曾完成浏览器联调。
+- 联调变更台账当前历史记录到 [004]；本轮完成后由主代理追加新轮次。
 
-1. `AGENTS.md` —— 唯一事实来源。**§0 架构原则是硬约束**；§10.4 是前端约定。
-2. `联调变更台账.md` —— 每轮实际落地记录（追加式 [NNN]），当前到 [002]。
-3. `frontend/README.md` —— 前端启动方式与结构约定。
-4. `docs/教务系统抓取笔记.md` —— Phase 4 教务抓取的接口调研。
+当前工作区正在实施一轮跨 Phase 1 至 Phase 4 的兼容修订，不能把上述基线测试数等同于本轮完成状态。主要目标：
 
-## 3. 环境与常用命令
+- 校园邮箱验证码和一卡通人工审核二选一。
+- student_id 私密唯一，公开字段改为 nickname。
+- 审核材料独立私有存储和定时清理。
+- Course、CourseOffering、TeachingUnit、OfferingTextbook。
+- 两种线下交付：买家自取、卖家送达。
+- 联系方式只在对应商品会话建立后解锁。
+- 账号封禁、刷新令牌、非在售商品、上传和统一错误等前期漏洞修复。
+- Edge 自动化四学期采集、workbook 审查、JSON 幂等导入。
 
-- conda 环境 `aoxiang`（Python 3.11.15），依赖定义在 `backend/environment.yml`，**禁止装进 base**。
-- 镜像源（本机网络实测）：conda 中科大、pip 阿里云（见 `backend/.npmrc` 同级的 `frontend/.npmrc` 用 npmmirror）：
-  ```bash
-  conda run -n aoxiang pip install <包名> -i https://mirrors.aliyun.com/pypi/simple
-  ```
-- 后端命令（在 `F:\aoxiang-books\backend` 下）：
+工作区可能处于迁移和接口尚未全部同步的中间状态。接手者先查看 git status 和主代理最新验证结果，不要根据旧接口表继续开发。
+
+## 2. 必读顺序
+
+1. AGENTS.md：产品、权限、数据模型和工程硬约束。
+2. docs/Phase4课程数据采集与导入设计.md：正式采集、JSON、workbook 和导入规格。
+3. docs/教务系统抓取笔记.md：参考脚本及页面协议来源。
+4. 联调变更台账.md：已经落地的历史轮次，只追加不回改。
+5. frontend/README.md：前端启动和目录约定。
+
+## 3. 已批准的产品契约
+
+### 3.1 账号与认证
+
+- student_id 必填、唯一、私密，只对本人和管理员返回。
+- nickname 可选且公开；省略时服务端生成“用户”加 8 位随机数字。
+- 不采集 real_name，不使用“实名认证”表述。
+- 校园成员认证只确认学生资格，不确认姓名、学号或邮箱之间的归属；校园邮箱本地部分不得绑定学号，邮箱和一卡通路径通过后权限相同。
+- 校园邮箱路径要求 @mail.nwpu.edu.cn 邮箱和验证码。
+- 一卡通路径不要求邮箱或 real_name，上传后由管理员审核。
+- 当前不提供密码找回；一卡通路径只有后续绑定并验证校园邮箱后，才可增加邮件找回能力。
+- 待验证和封禁账号不能进入业务区或刷新令牌。
+
+一卡通材料：
+
+- verification_requests 保存审核状态和元数据。
+- verification_materials 保存私有加密 storage_key、类型、大小和摘要。
+- 不挂到 /uploads，不做 OCR，不保留证件号。
+- 审核通过立即删除原图。
+- 审核拒绝后保留 7 日删除。
+- 待审核满 30 日过期并删除。
+- 长期只保留状态、时间、管理员和理由。
+
+### 3.2 商品与联系方式
+
+- delivery 只有“买家自取”和“卖家送达”。
+- handoff_location 表示交接地点或卖家可送达范围。
+- 不提供快递、配送费、在线支付或资金托管。
+- 公开列表只展示在售商品。
+- 商品列表不返回卖家 contact。
+- 正常用户在对应商品下成功发送或收到至少一条消息后，双方才可查看对方 contact。
+- 其他商品的会话、任意 peer_id 或仅登录状态不能解锁联系方式。
+
+### 3.3 课程目录
+
+- Course 只保存跨学期稳定的课程号和名称。
+- CourseOffering 保存 source、term、external_id、完整教学班代码、学分、开课单位、active 和采集批次。
+- TeachingUnit 是开课单位，与学生所属 College 分开。
+- OfferingTextbook 保存教学班级教材关系，不恢复旧 course_textbooks 目录级关系。
+- “高数、线代、大物”属于 CourseAlias；TextbookAlias 只描述具体教材。
+
+## 4. Phase 4 操作边界
+
+项目所有者已授权代理操作当前已登录的 Edge：
+
+- 一次性控制器自动安装或更新专用 Tampermonkey 采集器。
+- 通过一次性 URL fragment nonce 启动，普通打开教务页不自动采集。
+- 按本机日期推导当前主学期，验证其存在于下拉框后选择当前及此前三个连续学期，只翻页读取课程目录。
+- 每次学期切换、页容量切换或翻页间隔 2 至 3 秒，单标签页执行。
+- 下载完成后清除 nonce 并恢复原标签页，不关闭浏览器。
+- 不读取或导出 Cookie、profile、localStorage 或门户凭据。
+
+允许采集课程号、教学班 id、学期、课程名、学分和开课单位。采集器不访问教学班详情，教材由用户发布售书信息时收录；教师、人数、地点、成绩、排名、学号和姓名禁止进入产物。
+
+机器导入只有版本化 JSON。workbook 仅供人工查看与修订，不是第二套导入格式。
+
+当前已实现的 CLI（先把采集协议显式转换为机器导入协议）：
+
+~~~
+conda run -n aoxiang python -m app.cli course-import convert <capture.json> <catalog.json>
+conda run -n aoxiang python -m app.cli course-import validate <catalog.json>
+conda run -n aoxiang python -m app.cli course-import workbook <catalog.json> --output <review.xlsx>
+conda run -n aoxiang python -m app.cli course-import dry-run <catalog.json> [--teaching-unit-map <map.json>]
+conda run -n aoxiang python -m app.cli course-import apply <catalog.json> [--teaching-unit-map <map.json>]
+~~~
+
+只有 apply 写库；dry-run 为零写入预演。同一文件第二次 apply 必须零新增、零更新、零停用。
+
+2026-08-29 已由代理完成真实四学期目录采集和本地 SQLite 导入：
+
+- 学期与教学班数：2025-2026-1 为 5,223，2025-2026-2 为 4,729，2025-2026-3 为 208，2026-2027-1 为 5,302，合计 15,462。
+- 规范 Course 5,997 条，CourseOffering 15,462 条，CatalogImportRun 1 条。
+- 页面课程表没有可确认的开课单位列，TeachingUnit 为 0；学分字段完整，字段白名单抽样未发现个人字段。
+- 教材采集模式为 deferred_to_listing，教材与 OfferingTextbook 均为 0，不访问详情页。
+- catalog SHA-256：f610478caa5cda2e1369e70fb6c2cd923d5e7498e2099f815185bd8efb87fab5。
+- 首次 apply 新增 21,459 项；第二次 apply 的 added、updated、deactivated、conflicts、errors 均为 0。
+- 原始 JSON、catalog、workbook、样本和报告只在已忽略的 scripts/course-crawler/data/inbox/，不得提交。
+
+## 5. 环境与命令
+
+### 5.1 后端
+
+工作目录：F:\aoxiang-books\backend
 
 | 用途 | 命令 |
 |---|---|
-| 启动后端 | `conda run -n aoxiang uvicorn app.main:app --reload --port 8000` |
-| API 文档 | 浏览器开 `http://127.0.0.1:8000/docs` |
-| 数据库迁移 | `conda run -n aoxiang alembic upgrade head` |
-| 院系种子（21 个） | `conda run -n aoxiang python -m app.cli seed-colleges` |
-| 建管理员 | `conda run -n aoxiang python -m app.cli create-admin --student-id <学号> --real-name <姓名> --email <校园邮箱> --password <≥8位>` |
-| 测试 | `conda run -n aoxiang python -m pytest tests -q` |
-| Lint | `conda run -n aoxiang ruff check app tests` |
-| 端到端冒烟 | 先起服务，再 `conda run -n aoxiang python ../scripts/smoke_test.py` |
+| 创建环境 | conda env create -f environment.yml |
+| 同步环境 | conda env update -f environment.yml --prune |
+| 数据库迁移 | conda run -n aoxiang alembic upgrade head |
+| 院系种子 | conda run -n aoxiang python -m app.cli seed-colleges |
+| 启动 | conda run -n aoxiang uvicorn app.main:app --reload --port 8000 |
+| 测试 | conda run -n aoxiang python -m pytest tests -q |
+| Lint | conda run -n aoxiang ruff check app tests alembic/versions |
+| 格式检查 | conda run -n aoxiang ruff format --check app tests alembic/versions |
+| 冒烟 | 服务启动后运行 conda run -n aoxiang python ../scripts/smoke_test.py |
 
-- 前端命令（在 `F:\aoxiang-books\frontend` 下）：
+依赖只改 environment.yml，不直接用 pip 修改环境。
+
+### 5.2 前端
+
+工作目录：F:\aoxiang-books\frontend
 
 | 用途 | 命令 |
 |---|---|
-| 安装依赖 | `npm install`（.npmrc 已指 npmmirror） |
-| 启动前端 | `npm run dev` → `http://localhost:5173`（/api、/uploads 自动代理到 8000） |
-| 类型检查 | `npm run typecheck` |
-| 构建 | `npm run build` |
+| 安装依赖 | npm install |
+| 启动 | npm run dev |
+| 类型检查 | npm run typecheck |
+| 测试 | npm test -- --run |
+| 构建 | npm run build |
 
-- 联调方式：同时起前后端，浏览器开 `http://localhost:5173`。无 SMTP 时注册/重发验证码响应带 `dev_code`，页面会黄条显示验证码。
-- 注意：`conda run` 不支持多行 `python -c`（Windows 限制）；`backend/alembic.ini` 必须保持纯 ASCII（Windows 下 configparser 用 GBK 读它）；Git Bash 里 curl 直接发中文 JSON 会编码报错，需写脚本发。
+开发入口：http://localhost:5173。Vite 代理 /api 和 /uploads 到本地 8000。
 
-## 4. 已实现的 API（/api/v1 前缀）
+### 5.3 SMTP
 
-| 模块 | 端点 | 说明 |
-|---|---|---|
-| 认证 | `POST /auth/register` | 注册+发验证码；dev 环境响应带 `dev_code`（生产恒 null） |
-| | `POST /auth/send-code` / `POST /auth/verify-email` | 重发 / 验证激活并返回 JWT |
-| | `POST /auth/login`（学号或邮箱）/ `POST /auth/refresh` | 登录 / 刷新令牌 |
-| | `GET/PATCH /auth/me` | 个人信息 / 改联系方式 |
-| 院系 | `GET /colleges` | 公开列表 |
-| 课程 | `GET /courses?q=` | 课程号/课程名模糊，含关联教材 |
-| 搜索 | `GET /search/textbooks?q=` | 教材名/ISBN/别名模糊，附 on_sale_count |
-| 商品 | `POST /listings`（需认证）/ `GET /listings?textbook_id=&course_id=&college_id=&sort=` | 发布（教材可内联创建）；列表默认只看在售 |
-| | `GET /listings/{id}`（游客可看）/ `PATCH /listings/{id}`（仅卖家） | 详情自动计浏览量；改价/状态 |
-| | `POST /listings/{id}/images` | jpg/png/webp ≤5MB |
-| | `GET /listings/mine` | 我发布的（任意状态） |
-| 留言 | `POST /messages`（需认证） | 买家发给卖家；卖家回复须带 `to_user_id` |
-| | `GET /messages/conversations` / `GET /messages/thread?listing_id=&peer_id=` | 会话列表(含未读) / 会话详情(自动已读) |
-| 管理 | `GET /admin/users?status=` / `POST /admin/users/{id}/activate` / `POST /admin/users/{id}/ban` | 人工审核兜底 / 封禁 |
+学生校园邮箱只用于接收验证码，不作为发件通道。开发期可使用 QQ 邮箱授权码，生产使用已验证域名的邮件服务。
 
-错误响应统一 `{"error": {"code", "message"}}`；分页统一 `{items, total, limit, offset}`。
+配置名固定为：
 
-## 5. 前端现状（Phase 3）
+~~~dotenv
+SMTP_HOST=smtp.qq.com
+SMTP_PORT=465
+SMTP_USER=sender@qq.com
+SMTP_PASS=邮箱授权码
+SMTP_FROM=翱翔书库 <sender@qq.com>
+~~~
 
-- 页面：注册+邮箱验证（两步，dev 回显验证码）、登录（redirect 回跳）、首页三入口搜索+最新发布、在售列表（院系/排序/分页）、商品详情（图片、卖家信息、留言弹窗、卖家照片管理）、发布表单（教材库搜索/内联新建、课程关联、元↔分换算）、我的发布（编辑弹窗+照片上传弹窗）、留言板（会话+15s 轮询+未读角标）、个人资料。
-- 前端架构约定见 `AGENTS.md` §10.4：api/stores/views 分层、`types/api.ts` 与后端 schemas 同步、价格只在 `utils/format.ts` 换算。
-- 已在浏览器端到端验证的链路：注册→dev_code 激活→发布→搜索→列表→详情→买家留言→卖家未读角标→回复→已读回执→我的发布改价/改状态。
-- 未做：管理端页面（接口已就绪）、收藏/举报（Phase 6）。
+开发环境允许 dev_echo；生产必须禁用回显。
 
-## 6. 关键设计决策（勿推翻，有异议先改 AGENTS.md）
+## 6. 本轮验证清单
 
-1. **身份认证**：校园邮箱验证码（仅 `@mail.nwpu.edu.cn`）为主，管理员人工审核兜底；**不做**教务/翱翔门户代登录（密码保管风险）。
-2. **验证码投递**：`services/code_channels.py` 注册表（smtp → dev_echo 按序选第一个可用）；SMTP 三档方案见 AGENTS.md §5.2，配置全在 `.env`。
-3. **不碰资金流**：信息发布+留言+线下自取。
-4. **价格以分（int）存储**；枚举值直接存中文；`textbook_aliases` 表为"高数"类别称搜索预留（数据待导入）。
-5. **开发期 SQLite / 上线 PostgreSQL**：搜索 SQL 兼容两种方言（`services/search_service.py` 集中管理）；pg_trgm 索引在迁移里按方言条件创建。
-6. **可插拔点一律注册表**（AGENTS.md §0.2）：KV 后端、投递通道、路由/模型自动发现；新增实现禁止散落 if/else。
-7. **前后端联调走同源反代**：开发期 Vite 代理、生产 nginx 代理，前端代码不含后端地址。
+本轮不能沿用旧的“19 passed”直接收口。完成前逐项验证：
 
-## 7. 已知问题与坑（接手前看一眼）
+### 6.1 后端
 
-- **SMTP 未配置**：`register`/`send-code` 只有 dev_echo（响应里回 `dev_code`，前端黄条展示）；配置 `.env` 的 SMTP_* 后自动切 smtp 通道，无需改代码。校园邮箱实测结论（2026-08-29）：SMTP 服务正常（25 STARTTLS / 465 SSL 均可达，支持 AUTH），但**学生邮箱统一密码认证被拒（535）**，需在网页邮箱「安全设置」找客户端授权码/专用密码入口，或由网管开通；发件通道可用 QQ 邮箱授权码（开发期）或云厂商邮件推送（生产）。自测工具：`scripts/test_smtp_send.py`（读 `.env`，发信到 SMTP_USER 自身或指定收件人）。
-- **跨测试限流污染**：KV 实例是进程级缓存，conftest 已有 autouse 清理夹具；新增测试若复用相同邮箱需注意。
-- **绕过限流**：`code:intvl:{email}` 计数在 MemoryKV 中重启即失效——上线必须配 Redis（`.env` 填 `REDIS_URL`）。
-- **学院 campus 字段**：全空，待校对官方名单后补。
-- **冒烟脚本**：`scripts/smoke_test.py` 每次运行用时间戳生成唯一账号，可直接重复执行；dev 库会积累测试数据，清理直接删 `backend/aoxiang.db` 后 `alembic upgrade head` + `seed-colleges`。
-- **前端主 chunk 偏大**（~1.1MB）：Element Plus 全量引入，校园规模可接受；要优化换 unplugin-vue-components 按需引入。
-- **图片上传**：UI 与接口均已就位，但浏览器自动化环境不支持文件选择器，尚未真机点过上传按钮——手工联调时顺带验一下。
-- **Windows**：`.lnk` 快捷方式已在桌面；路径全程用英文避免编码问题。
+- 新 Alembic 迁移从现有 head 升级并与 metadata 无漂移。
+- SQLite 开启外键；真实 PostgreSQL 完成迁移和 pg_trgm 验证。
+- 邮箱和一卡通两条注册路径。
+- 昵称生成、学号私密、待验证和封禁状态。
+- 一卡通通过、拒绝 7 日和待审 30 日材料清理。
+- 联系方式对应商品会话解锁，列表始终隐藏。
+- 非在售商品可见性与禁止新会话规则。
+- 两种线下 delivery 与 handoff_location。
+- 图片真实内容、大小、数量、排序和失败清理。
+- 422 与业务错误统一信封。
+- 课程别名、Offering 教材关联和组合筛选。
+- Phase 4 validate、workbook、dry-run、apply、重复导入和整批回滚。
 
-## 8. 下一步（按优先级）
+### 6.2 前端
 
-1. **SMTP 实测**：QQ 邮箱开启 SMTP 拿授权码 → 填 `backend/.env`（smtp.qq.com:465）→ 真机发信验证 → 关掉 dev_echo（设 `APP_ENV=prod` 或删通道）。学生邮箱不能作为发件通道（见 §7）。
-2. **Phase 4 课程数据**：按 `docs/教务系统抓取笔记.md`，本机浏览器登录教务系统抓 lesson-search 课程目录（低频、仅公开数据），产出 JSON → 批量导入（课程号 upsert + 课程-教材关联 + 别名）。导入后首页"课程定向搜索"入口即生效。
-3. **手工补验**：真机上传图片、改联系方式；院系名单按官方校对（campus 字段）。
-4. **Phase 5 部署**：PostgreSQL + Redis 上 Docker Compose；nginx 反代前端静态资源与 /api；`.env` 换 PG 连接串跑迁移，验证 pg_trgm。
-5. 收集"高数/线代/大物"等常见别称进 `textbook_aliases`。
-6. 管理端页面（用户审核/封禁 UI）——接口已就绪，页面未做。
+- 注册页支持邮箱和一卡通路径。
+- 不显示 real_name；student_id 只在本人资料和管理员最小必要响应中展示，不进入公开或交易页面。
+- 商品表单使用买家自取/卖家送达，字段文案随方式变化。
+- 首次详情隐藏 contact，消息建立后刷新显示。
+- 课程搜索保留 course_id 上下文。
+- 管理员审核状态和材料访问符合权限。
+- npm run typecheck 和 npm run build。
 
-## 9. 工程约束速查
+### 6.3 实机
 
-- git 提交：`类型: 中文描述`（feat/fix/docs/refactor/test/chore），本地 main 分支。
-- 每轮收口三件事：后端 `ruff check` + `pytest` 全绿 + 冒烟通过；前端 `npm run build`（含 vue-tsc 类型检查）通过；落地后**追加台账**并同步 AGENTS.md 路线图。
-- Python 一律 `conda activate aoxiang`（或 `conda run -n aoxiang`）；依赖变更只改 `environment.yml`。
+- QQ 或生产邮件通道真实投递。
+- 普通商品图片上传。
+- Edge 四学期采集完成、nonce 清除、原标签恢复、产物无个人字段。
+- 同一 capture JSON 应用两次，第二次零变更。
+- 浏览器走通注册、审核或验证、发布、搜索、留言、联系方式解锁和状态修改。
+
+## 7. 已知边界
+
+- PostgreSQL、Redis、SMTP 和部署仍需真实环境集成测试。
+- 学院种子需按当前官方组织名称持续校对；TeachingUnit 未映射时不自动成为注册学院。
+- Element Plus 当前全量引入，主 chunk 较大，暂不阻断校园规模 MVP。
+- 收藏、举报、对象存储、硕士和博士支持属于 Phase 6。
+- 管理端网页能力以本轮最终代码和 OpenAPI 为准，不再沿用旧“接口已全部就绪”的说法。
+
+## 8. Git 与文件边界
+
+- 当前开发分支 feature/phase4-hardening，远端 origin：
+  https://github.com/Qinling-Melon-Farmers/aoxiangbookmarket.git
+- 提交格式：“类型: 中文描述”。
+- 禁止提交 .env、数据库、Cookie、Edge profile、审核材料、用户图片、原始 capture、workbook、HAR、HTML 和个人信息。
+- 根目录《翱翔教务功能加强》是项目所有者未跟踪参考文件，不修改、不删除、不提交。
+- 每轮完成后先验证，再同步 AGENTS/README/HANDOFF，最后由主代理向台账追加一条新记录。

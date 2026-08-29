@@ -2,7 +2,7 @@
 
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 
-import { clearTokens, getAccessToken, getRefreshToken, setTokens } from './token'
+import { clearTokens, getAccessToken, getRefreshToken, getVerificationToken, setTokens } from './token'
 
 /** 统一业务错误：后端错误信封 {"error": {"code", "message"}} 或网络异常。 */
 export class ApiError extends Error {
@@ -28,7 +28,7 @@ type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean }
 export const http = axios.create({ baseURL: '/api/v1', timeout: 15000 })
 
 http.interceptors.request.use((config) => {
-  const token = getAccessToken()
+  const token = getAccessToken() ?? getVerificationToken()
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })

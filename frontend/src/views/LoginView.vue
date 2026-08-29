@@ -29,7 +29,13 @@ async function submit(): Promise<void> {
   if (!valid) return
   loading.value = true
   try {
-    auth.applySession(await authApi.login(form.account.trim(), form.password))
+    const session = await authApi.login(form.account.trim(), form.password)
+    auth.applySession(session)
+    if (session.session_scope === 'verification') {
+      ElMessage.info('账号尚待认证，只能继续认证流程')
+      await router.replace('/verification')
+      return
+    }
     ElMessage.success('登录成功')
     void msgStore.refreshUnread()
     const redirect = route.query.redirect
@@ -49,7 +55,7 @@ async function submit(): Promise<void> {
       <h2 class="brand-name brand-serif">翱翔书库</h2>
       <p class="brand-slogan">西北工业大学学生的二手教材平台</p>
       <ul class="brand-points">
-        <li>校园邮箱实名认证</li>
+        <li>校园成员资格认证</li>
         <li>按课程精准找书</li>
         <li>站内留言 · 线下面交</li>
       </ul>
@@ -69,7 +75,7 @@ async function submit(): Promise<void> {
         <el-button type="primary" class="submit" :loading="loading" @click="submit">登录</el-button>
       </el-form>
       <div class="alt">
-        还没有账号？<router-link to="/register" class="link">用校园邮箱注册</router-link>
+        还没有账号？<router-link to="/register" class="link">注册并选择认证方式</router-link>
       </div>
     </div>
   </div>

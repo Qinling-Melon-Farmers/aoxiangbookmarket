@@ -18,9 +18,9 @@ export const useMessageStore = defineStore('messages', () => {
       return
     }
     try {
-      const page = await messagesApi.conversations(50)
+      const total = await messagesApi.unreadCount()
       if (my !== seq) return
-      unread.value = page.items.reduce((sum, c) => sum + c.unread, 0)
+      unread.value = total
     } catch {
       // 角标刷新失败不打扰用户（拉取会话的页面会正常报错）
     }

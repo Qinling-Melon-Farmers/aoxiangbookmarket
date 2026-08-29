@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** 留言板：左侧会话列表（含未读数），右侧会话详情 + 发送，15s 轮询刷新。 */
-import { nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 
@@ -10,7 +10,15 @@ import { messagesApi } from '@/api/messages'
 import { useAuthStore } from '@/stores/auth'
 import { useMessageStore } from '@/stores/messages'
 import { formatChatTime } from '@/utils/format'
-import type { Conversation, Listing, Thread } from '@/types/api'
+import {
+  conversationKey,
+  findConversation,
+  mergeConversations,
+  mergeMessages,
+  resolveConversationTarget,
+} from '@/utils/conversations'
+import { RequestGate } from '@/utils/requestGate'
+import type { Conversation, Listing, Message, Page } from '@/types/api'
 
 const route = useRoute()
 const router = useRouter()
@@ -19,14 +27,26 @@ const msgStore = useMessageStore()
 
 const conversations = ref<Conversation[]>([])
 const convLoading = ref(true)
+const convLoadingMore = ref(false)
+const conversationTotal = ref(0)
 const activeKey = ref('') // `${listing_id}:${peer_id}`
-const thread = ref<Thread | null>(null)
+const thread = ref<Page<Message> | null>(null)
+const threadLoadingOlder = ref(false)
 const threadListing = ref<Listing | null>(null)
 const draft = ref('')
 const sending = ref(false)
 const scrollRef = ref<HTMLDivElement | null>(null)
 
 let pollTimer: number | undefined
+const threadGate = new RequestGate()
+const conversationGate = new RequestGate()
+const listingGate = new RequestGate()
+const PAGE_SIZE = 50
+
+const activeConversation = computed(() => {
+  const ids = parseActive()
+  return ids ? findConversation(conversations.value, ids.listingId, ids.peerId) ?? null : null
+})
 
 function parseActive(): { listingId: number; peerId: number } | null {
   const [lid, pid] = activeKey.value.split(':')
@@ -34,37 +54,109 @@ function parseActive(): { listingId: number; peerId: number } | null {
   return { listingId: Number(lid), peerId: Number(pid) }
 }
 
-async function loadConversations(): Promise<void> {
+async function loadConversations(
+  options: { append?: boolean; preserveLoaded?: boolean; silent?: boolean } = {},
+): Promise<void> {
+  const request = conversationGate.next()
+  if (!options.silent && !options.append) convLoading.value = true
+  if (options.append) convLoadingMore.value = true
   try {
-    conversations.value = (await messagesApi.conversations(50)).items
+    const offset = options.append ? conversations.value.length : 0
+    const result = await messagesApi.conversations(PAGE_SIZE, offset)
+    if (!conversationGate.isCurrent(request)) return
+    if (options.append) {
+      conversations.value = mergeConversations(conversations.value, result.items)
+    } else if (options.preserveLoaded) {
+      conversations.value = mergeConversations(result.items, conversations.value)
+    } else {
+      conversations.value = result.items
+    }
+    conversationTotal.value = result.total
   } catch (e) {
-    ElMessage.error(errMsg(e))
+    if (!options.silent && conversationGate.isCurrent(request)) ElMessage.error(errMsg(e))
   } finally {
-    convLoading.value = false
+    if (conversationGate.isCurrent(request)) {
+      convLoading.value = false
+      convLoadingMore.value = false
+    }
   }
 }
 
-async function loadThread(options: { silent?: boolean; forceScroll?: boolean } = {}): Promise<void> {
+async function loadMoreConversations(): Promise<void> {
+  if (convLoadingMore.value || conversations.value.length >= conversationTotal.value) return
+  await loadConversations({ append: true })
+}
+
+async function loadThread(
+  options: {
+    silent?: boolean
+    forceScroll?: boolean
+    older?: boolean
+    preserveLoaded?: boolean
+  } = {},
+): Promise<void> {
   const ids = parseActive()
   if (!ids) return
+  const key = activeKey.value
+  const request = threadGate.next()
+  const oldScrollHeight = options.older ? (scrollRef.value?.scrollHeight ?? 0) : 0
+  const shouldStickToBottom = options.forceScroll || isNearBottom()
   try {
-    thread.value = await messagesApi.thread(ids.listingId, ids.peerId)
+    // 线程 offset=0 明确表示最新一页，防止长会话停留在最早消息。
+    const offset = options.older ? (thread.value?.items.length ?? 0) : 0
+    const result = await messagesApi.thread(ids.listingId, ids.peerId, PAGE_SIZE, offset)
+    if (!threadGate.isCurrent(request) || key !== activeKey.value) return
+    const existing = thread.value?.items ?? []
+    const items = options.older
+      ? mergeMessages(result.items, existing)
+      : options.preserveLoaded
+        ? mergeMessages(result.items, existing)
+        : result.items
+    thread.value = { ...result, items, offset: 0 }
     await nextTick()
-    scrollToBottom(options.forceScroll ?? false)
+    if (options.older && scrollRef.value) {
+      scrollRef.value.scrollTop += scrollRef.value.scrollHeight - oldScrollHeight
+    } else {
+      scrollToBottom(Boolean(shouldStickToBottom))
+    }
     // 打开会话即读：同步头部未读角标
     void msgStore.refreshUnread()
   } catch (e) {
-    if (!options.silent) ElMessage.error(errMsg(e))
+    if (!options.silent && threadGate.isCurrent(request) && key === activeKey.value) {
+      ElMessage.error(errMsg(e))
+    }
+  }
+}
+
+async function loadOlderMessages(): Promise<void> {
+  if (!thread.value || threadLoadingOlder.value || thread.value.items.length >= thread.value.total) {
+    return
+  }
+  threadLoadingOlder.value = true
+  try {
+    await loadThread({ older: true })
+  } finally {
+    threadLoadingOlder.value = false
   }
 }
 
 async function openConversation(listingId: number, peerId: number, syncUrl = true): Promise<void> {
-  activeKey.value = `${listingId}:${peerId}`
+  if (!findConversation(conversations.value, listingId, peerId)) return
+  threadGate.cancel()
+  listingGate.cancel()
+  activeKey.value = conversationKey(listingId, peerId)
+  thread.value = null
   threadListing.value = null
   // 商品信息只取一次（详情接口会计浏览量，不放进轮询）
+  const listingRequest = listingGate.next()
+  const key = activeKey.value
   listingsApi
     .detail(listingId)
-    .then((l) => (threadListing.value = l))
+    .then((listing) => {
+      if (listingGate.isCurrent(listingRequest) && activeKey.value === key) {
+        threadListing.value = listing
+      }
+    })
     .catch(() => null)
   if (syncUrl) {
     await router.replace({
@@ -82,8 +174,8 @@ async function send(): Promise<void> {
   try {
     await messagesApi.send(ids.listingId, content, ids.peerId)
     draft.value = ''
-    await loadThread({ forceScroll: true })
-    await loadConversations()
+    await loadThread({ forceScroll: true, preserveLoaded: true })
+    await loadConversations({ preserveLoaded: true })
   } catch (e) {
     ElMessage.error(errMsg(e))
   } finally {
@@ -98,22 +190,36 @@ function scrollToBottom(force: boolean): void {
   if (force || nearBottom) el.scrollTop = el.scrollHeight
 }
 
+function isNearBottom(): boolean {
+  const el = scrollRef.value
+  return el === null || el.scrollHeight - el.scrollTop - el.clientHeight < 120
+}
+
 onMounted(async () => {
   await loadConversations()
   const q = route.query
-  if (q.listing_id && q.peer_id) {
-    await openConversation(Number(q.listing_id), Number(q.peer_id), false)
-  } else if (conversations.value.length > 0) {
-    const first = conversations.value[0]
-    await openConversation(first.listing_id, first.peer.id, false)
+  const listingId = typeof q.listing_id === 'string' ? Number(q.listing_id) : Number.NaN
+  const peerId = typeof q.peer_id === 'string' ? Number(q.peer_id) : Number.NaN
+  const target = resolveConversationTarget(conversations.value, listingId, peerId)
+  if (target) {
+    const matchedDeepLink = target.listing_id === listingId && target.peer.id === peerId
+    await openConversation(target.listing_id, target.peer.id, !matchedDeepLink)
   }
   pollTimer = window.setInterval(() => {
-    if (activeKey.value) void loadThread({ silent: true })
+    if (!convLoadingMore.value) {
+      void loadConversations({ preserveLoaded: true, silent: true })
+    }
+    if (activeKey.value && !threadLoadingOlder.value) {
+      void loadThread({ silent: true, preserveLoaded: true })
+    }
   }, 15_000)
 })
 
 onUnmounted(() => {
   if (pollTimer) window.clearInterval(pollTimer)
+  threadGate.cancel()
+  conversationGate.cancel()
+  listingGate.cancel()
 })
 </script>
 
@@ -131,7 +237,7 @@ onUnmounted(() => {
           @click="openConversation(c.listing_id, c.peer.id)"
         >
           <div class="conv-top">
-            <span class="peer">{{ c.peer.real_name }}</span>
+            <span class="peer">{{ c.peer.nickname }}</span>
             <span class="time">{{ formatChatTime(c.last_time) }}</span>
           </div>
           <div class="conv-book">{{ c.listing_title ?? `商品 #${c.listing_id}` }}</div>
@@ -140,36 +246,47 @@ onUnmounted(() => {
             <el-badge v-if="c.unread > 0" :value="c.unread" :max="99" />
           </div>
         </div>
+        <div v-if="conversations.length < conversationTotal" class="page-action">
+          <el-button link type="primary" :loading="convLoadingMore" @click="loadMoreConversations">
+            加载更多会话（{{ conversations.length }}/{{ conversationTotal }}）
+          </el-button>
+        </div>
         <el-empty v-if="!convLoading && conversations.length === 0" description="暂无会话" :image-size="80" />
       </div>
     </div>
 
     <!-- 右：会话详情 -->
     <div class="thread-panel">
-      <template v-if="thread">
+      <template v-if="thread && activeConversation">
         <div class="thread-head">
           <div>
-            <b>与 {{ thread.peer.real_name }} 的会话</b>
+            <b>与 {{ activeConversation.peer.nickname }} 的会话</b>
             <div class="thread-book">
               关于：
-              <router-link v-if="threadListing" :to="`/listings/${thread.listing_id}`" class="book-link">
+              <router-link v-if="threadListing" :to="`/listings/${activeConversation.listing_id}`" class="book-link">
                 《{{ threadListing.textbook.title }}》
               </router-link>
-              <span v-else>商品 #{{ thread.listing_id }}</span>
+              <span v-else>商品 #{{ activeConversation.listing_id }}</span>
             </div>
+            <div class="thread-contact">联系方式：{{ activeConversation.peer.contact ?? '对方未填写' }}</div>
           </div>
           <el-button
             v-if="threadListing"
             size="small"
-            @click="router.push(`/listings/${thread.listing_id}`)"
+            @click="router.push(`/listings/${activeConversation.listing_id}`)"
           >
             查看商品
           </el-button>
         </div>
 
         <div ref="scrollRef" class="thread-body">
+          <div v-if="thread.total > thread.items.length" class="page-action">
+            <el-button link type="primary" :loading="threadLoadingOlder" @click="loadOlderMessages">
+              加载更早消息（已显示 {{ thread.items.length }}/{{ thread.total }}）
+            </el-button>
+          </div>
           <div
-            v-for="m in thread.messages"
+            v-for="m in thread.items"
             :key="m.id"
             class="bubble-row"
             :class="{ mine: m.from_user_id === auth.user?.id }"
@@ -180,7 +297,7 @@ onUnmounted(() => {
             </div>
           </div>
           <el-empty
-            v-if="thread.messages.length === 0"
+            v-if="thread.items.length === 0"
             description="还没有消息，打个招呼吧"
             :image-size="80"
           />
@@ -324,6 +441,13 @@ onUnmounted(() => {
   min-height: 300px;
   display: flex;
   flex-direction: column;
+}
+
+.page-action {
+  color: #909399;
+  font-size: 12px;
+  text-align: center;
+  margin: 8px 0;
 }
 
 .bubble-row {

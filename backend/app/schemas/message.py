@@ -1,17 +1,22 @@
-"""站内留言 Schema。"""
+"""站内留言数据契约。"""
 
-from datetime import datetime
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from pydantic import BaseModel, ConfigDict, Field
-
-from app.schemas.common import SellerBriefOut
+from app.schemas.common import SellerBriefOut, UTCDateTime
 
 
 class MessageSendIn(BaseModel):
     listing_id: int
     content: str = Field(min_length=1, max_length=500)
-    # 卖家回复时指定买家；买家发起时忽略该字段（收件人恒为卖家）
     to_user_id: int | None = None
+
+    @field_validator("content")
+    @classmethod
+    def content_must_not_be_blank(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("留言内容不能为空")
+        return cleaned
 
 
 class MessageOut(BaseModel):
@@ -23,13 +28,7 @@ class MessageOut(BaseModel):
     to_user_id: int
     content: str
     is_read: bool
-    created_at: datetime
-
-
-class ThreadOut(BaseModel):
-    listing_id: int
-    peer: SellerBriefOut
-    messages: list[MessageOut]
+    created_at: UTCDateTime
 
 
 class ConversationOut(BaseModel):
@@ -37,5 +36,9 @@ class ConversationOut(BaseModel):
     listing_title: str | None = None
     peer: SellerBriefOut
     last_message: str
-    last_time: datetime
+    last_time: UTCDateTime
+    unread: int
+
+
+class UnreadCountOut(BaseModel):
     unread: int

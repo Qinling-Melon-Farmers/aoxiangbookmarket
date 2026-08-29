@@ -1,12 +1,15 @@
 /** 出售信息接口：发布 / 列表 / 详情 / 修改 / 图片上传。 */
 
 import { http } from './client'
-import type { Listing, ListingImage, Page } from '@/types/api'
+import type { DeliveryMode, Listing, ListingCondition, ListingImage, ListingStatus, Page } from '@/types/api'
 
 export interface ListingQuery {
   textbook_id?: number
   course_id?: number
   college_id?: number
+  grade?: number
+  min_price_fen?: number
+  max_price_fen?: number
   sort?: 'newest' | 'price_asc' | 'price_desc'
   limit?: number
   offset?: number
@@ -23,23 +26,22 @@ export interface TextbookInline {
 
 export interface ListingCreatePayload {
   price_fen: number
-  condition: string
-  delivery: string
-  pickup_location: string
+  condition: ListingCondition
+  delivery: DeliveryMode
+  handoff_location: string
   description?: string | null
   course_id?: number | null
-  college_id?: number | null
   textbook_id?: number
   textbook?: TextbookInline
 }
 
 export interface ListingUpdatePayload {
   price_fen?: number
-  condition?: string
-  delivery?: string
-  pickup_location?: string
+  condition?: ListingCondition
+  delivery?: DeliveryMode
+  handoff_location?: string
   description?: string | null
-  status?: string
+  status?: ListingStatus
 }
 
 export const listingsApi = {

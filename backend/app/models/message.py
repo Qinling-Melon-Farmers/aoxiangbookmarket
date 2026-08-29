@@ -8,6 +8,13 @@ class Message(TimestampMixin, Base):
     __tablename__ = "messages"
     __table_args__ = (
         Index("ix_messages_listing_pair", "listing_id", "from_user_id", "to_user_id"),
+        Index(
+            "ix_messages_listing_pair_created",
+            "listing_id",
+            "from_user_id",
+            "to_user_id",
+            "created_at",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

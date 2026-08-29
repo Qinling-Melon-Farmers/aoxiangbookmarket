@@ -8,7 +8,7 @@ from passlib.context import CryptContext
 
 pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")
 
-TokenType = Literal["access", "refresh"]
+TokenType = Literal["access", "refresh", "verification"]
 
 
 def hash_password(plain: str) -> str:
@@ -42,15 +42,28 @@ def create_token(
 
 def create_access_token(user_id: int, secret_key: str, expire_minutes: int) -> str:
     return create_token(
-        user_id=user_id, token_type="access",
-        secret_key=secret_key, expires_delta=timedelta(minutes=expire_minutes),
+        user_id=user_id,
+        token_type="access",
+        secret_key=secret_key,
+        expires_delta=timedelta(minutes=expire_minutes),
     )
 
 
 def create_refresh_token(user_id: int, secret_key: str, expire_days: int) -> str:
     return create_token(
-        user_id=user_id, token_type="refresh",
-        secret_key=secret_key, expires_delta=timedelta(days=expire_days),
+        user_id=user_id,
+        token_type="refresh",
+        secret_key=secret_key,
+        expires_delta=timedelta(days=expire_days),
+    )
+
+
+def create_verification_token(user_id: int, secret_key: str, expire_days: int = 30) -> str:
+    return create_token(
+        user_id=user_id,
+        token_type="verification",
+        secret_key=secret_key,
+        expires_delta=timedelta(days=expire_days),
     )
 
 
@@ -66,6 +79,8 @@ def decode_token(token: str, secret_key: str, expected_type: TokenType) -> int:
 
 
 def hash_code(code: str, secret_key: str) -> str:
-    """验证码只存哈希（验证码短，混入 SECRET_KEY 作为盐）。"""
+    """验证码使用服务端密钥计算 HMAC，不保存可离线穷举的裸摘要。"""
     import hashlib
-    return hashlib.sha256(f"{code}:{secret_key}".encode()).hexdigest()
+    import hmac
+
+    return hmac.new(secret_key.encode(), code.encode(), hashlib.sha256).hexdigest()

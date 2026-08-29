@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aoxiang-books.local/schema/aoxiang-teaching-unit-map-v1.schema.json",
+  "title": "开课单位到学生学院的人工审查映射",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "items"],
+  "properties": {
+    "schema_version": { "const": "aoxiang-teaching-unit-map-v1" },
+    "items": {
+      "type": "array",
+      "description": "source 与 source_code 必须唯一；导入时还会精确核对 source_name",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "source_code", "source_name", "college_code"],
+        "properties": {
+          "source": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "source_code": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "source_name": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "college_code": { "type": "string", "minLength": 1, "maxLength": 16 }
+        }
+      }
+    }
+  }
+}

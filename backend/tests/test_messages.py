@@ -9,7 +9,8 @@ def listing_payload():
     return {
         "price_fen": 2000,
         "condition": "全新",
-        "pickup_location": "长安校区-图书馆北门",
+        "delivery": "买家自取",
+        "handoff_location": "长安校区-图书馆北门",
         "textbook": {"title": "数据结构（C语言版）严蔚敏"},
     }
 
@@ -42,9 +43,7 @@ async def test_conversation_flow(client, listing_payload):
     assert sent.status_code == 200, sent.text
 
     # 卖家会话列表：未读 1，对方是买家
-    conversations = await client.get(
-        f"{BASE}/messages/conversations", headers=auth_header(seller)
-    )
+    conversations = await client.get(f"{BASE}/messages/conversations", headers=auth_header(seller))
     assert conversations.status_code == 200
     items = conversations.json()["items"]
     assert len(items) == 1
@@ -67,7 +66,12 @@ async def test_conversation_flow(client, listing_payload):
         headers=auth_header(buyer),
     )
     assert thread.status_code == 200
-    assert len(thread.json()["messages"]) == 2
+    assert thread.json()["total"] == 2
+    assert len(thread.json()["items"]) == 2
+
+    unread = await client.get(f"{BASE}/messages/unread-count", headers=auth_header(buyer))
+    assert unread.status_code == 200
+    assert unread.json()["unread"] == 0
 
     conversations_after = await client.get(
         f"{BASE}/messages/conversations", headers=auth_header(buyer)

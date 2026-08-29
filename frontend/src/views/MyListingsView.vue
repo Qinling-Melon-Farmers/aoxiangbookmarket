@@ -8,7 +8,8 @@ import { errMsg } from '@/api/client'
 import { listingsApi } from '@/api/listings'
 import ListingImages from '@/components/ListingImages.vue'
 import { fenToYuan, formatDateTime, yuanToFen } from '@/utils/format'
-import type { Listing } from '@/types/api'
+import { DELIVERY_MODES } from '@/utils/listingPresentation'
+import type { DeliveryMode, Listing, ListingCondition, ListingStatus } from '@/types/api'
 
 const router = useRouter()
 
@@ -31,11 +32,11 @@ const editSaving = ref(false)
 const editingId = ref<number | null>(null)
 const editForm = reactive({
   priceYuan: undefined as number | undefined,
-  condition: '九成新',
-  delivery: '自取',
-  pickup_location: '',
+  condition: '九成新' as ListingCondition,
+  delivery: '买家自取' as DeliveryMode,
+  handoff_location: '',
   description: '',
-  status: '在售',
+  status: '在售' as ListingStatus,
 })
 
 // ---- 照片弹窗 ----
@@ -63,7 +64,7 @@ function openEdit(row: Listing): void {
   editForm.priceYuan = row.price_fen / 100
   editForm.condition = row.condition
   editForm.delivery = row.delivery
-  editForm.pickup_location = row.pickup_location
+  editForm.handoff_location = row.handoff_location
   editForm.description = row.description ?? ''
   editForm.status = row.status
   editVisible.value = true
@@ -77,7 +78,7 @@ async function saveEdit(): Promise<void> {
       price_fen: yuanToFen(editForm.priceYuan),
       condition: editForm.condition,
       delivery: editForm.delivery,
-      pickup_location: editForm.pickup_location.trim(),
+      handoff_location: editForm.handoff_location.trim(),
       description: editForm.description.trim() || null,
       status: editForm.status,
     })
@@ -187,8 +188,11 @@ async function refreshImages(): Promise<void> {
             <el-option v-for="s in ['在售', '已预留', '已售', '已下架']" :key="s" :label="s" :value="s" />
           </el-select>
         </el-form-item>
-        <el-form-item label="自取地点">
-          <el-input v-model="editForm.pickup_location" maxlength="255" />
+        <el-form-item label="交付方式">
+          <el-radio-group v-model="editForm.delivery"><el-radio-button v-for="mode in DELIVERY_MODES" :key="mode" :value="mode">{{ mode }}</el-radio-button></el-radio-group>
+        </el-form-item>
+        <el-form-item :label="editForm.delivery === '买家自取' ? '交接地点' : '送达范围'">
+          <el-input v-model="editForm.handoff_location" maxlength="255" />
         </el-form-item>
         <el-form-item label="描述">
           <el-input v-model="editForm.description" type="textarea" :rows="3" maxlength="2000" show-word-limit />

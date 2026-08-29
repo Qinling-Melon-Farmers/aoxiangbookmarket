@@ -27,9 +27,31 @@ dist/
 
 # --- 上传与抓取产物 ---
 uploads/
+private_uploads/
 media/
-scripts/course-crawler/data/*.json
+scripts/course-crawler/data/
+scripts/course-crawler/inbox/
+scripts/course-crawler/checkpoints/
+scripts/course-crawler/browser-profile/
+scripts/course-crawler/raw/
+scripts/course-crawler/reports/
+scripts/course-crawler/workbooks/
+scripts/course-crawler/downloads/
+scripts/course-crawler/screenshots/
 scripts/course-crawler/.cookies/
+scripts/course-crawler/**/*.json
+!scripts/course-crawler/schema/*.json
+!scripts/course-crawler/fixtures/*.json
+scripts/course-crawler/**/*.xlsx
+scripts/course-crawler/**/*.har
+scripts/course-crawler/**/*.html
+!scripts/course-crawler/fixtures/*.html
+scripts/course-crawler/**/*.zip
+scripts/course-crawler/**/*.png
+scripts/course-crawler/**/*.jpg
+scripts/course-crawler/**/*.jpeg
+scripts/course-crawler/**/*.webp
+*.review.xlsx
 
 # --- IDE / 系统 ---
 .idea/
@@ -37,3 +59,6 @@ scripts/course-crawler/.cookies/
 *.swp
 Thumbs.db
 .DS_Store
+
+# 项目所有者的根目录教务增强参考脚本，只读且不得纳入本项目
+/翱翔教务功能加强.user.js

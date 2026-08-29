@@ -1,13 +1,21 @@
 """跨模块复用的基础 Schema：输出模型与统一分页信封。"""
 
-from datetime import datetime
-from typing import Generic, TypeVar
+from datetime import UTC, datetime
+from typing import Annotated, Generic, Literal, TypeVar
 
-from pydantic import BaseModel, ConfigDict
-
-from app.models.user import User
+from pydantic import AfterValidator, BaseModel, ConfigDict
 
 T = TypeVar("T")
+
+
+def _as_utc(value: datetime) -> datetime:
+    """把数据库返回的 naive UTC 或任意 aware 时间统一为 UTC。"""
+    if value.tzinfo is None or value.utcoffset() is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
+
+
+UTCDateTime = Annotated[datetime, AfterValidator(_as_utc)]
 
 
 class CollegeOut(BaseModel):
@@ -20,30 +28,33 @@ class CollegeOut(BaseModel):
 
 
 class SellerBriefOut(BaseModel):
-    """卖家简况。contact 仅对登录用户返回（路由层控制）。"""
+    """卖家简况；contact 仅按商品会话参与关系由路由显式放行。"""
 
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    real_name: str
+    nickname: str
     grade: int
     contact: str | None = None
     college: CollegeOut | None = None
 
 
 class UserOut(BaseModel):
+    """本人或管理员可见的私有账号响应。"""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     student_id: str
-    real_name: str
-    student_type: str
+    nickname: str
+    student_type: Literal["本科", "硕士", "博士"]
     grade: int
-    email: str
+    campus_email: str | None
+    verification_method: Literal["email", "campus_card"]
     contact: str | None = None
-    role: str
-    status: str
-    created_at: datetime
+    role: Literal["student", "admin"]
+    status: Literal["待验证", "正常", "封禁"]
+    created_at: UTCDateTime
     college: CollegeOut | None = None
 
 
@@ -54,10 +65,3 @@ class Page(BaseModel, Generic[T]):
     total: int
     limit: int
     offset: int
-
-
-def hide_contact(seller: User, out: SellerBriefOut, *, show: bool) -> SellerBriefOut:
-    """游客不可见联系方式（AGENTS.md §1.2）。"""
-    if not show:
-        out.contact = None
-    return out

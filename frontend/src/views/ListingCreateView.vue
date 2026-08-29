@@ -1,25 +1,24 @@
 <script setup lang="ts">
 /** 发布出售信息：教材（库中选/内联新建）+ 课程关联 + 价格成色自取地点。 */
 import { onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 
 import { errMsg } from '@/api/client'
-import { authApi } from '@/api/auth'
 import { catalogApi } from '@/api/catalog'
 import { listingsApi, type ListingCreatePayload } from '@/api/listings'
-import { useAuthStore } from '@/stores/auth'
 import { yuanToFen } from '@/utils/format'
-import type { College, Course, TextbookSearchItem } from '@/types/api'
+import { DELIVERY_MODES } from '@/utils/listingPresentation'
+import type { Course, DeliveryMode, ListingCondition, TextbookSearchItem } from '@/types/api'
 
 const router = useRouter()
-const auth = useAuthStore()
+const route = useRoute()
 
 const formRef = ref<FormInstance>()
 const submitting = ref(false)
 const textbookMode = ref<'existing' | 'new'>('existing')
 
-// 常用自取地点预设，也允许自由输入
+// 常用交接地点或送达范围预设，也允许自由输入
 const PICKUP_PRESETS = [
   '长安校区-星天苑食堂门口',
   '长安校区-图书馆正门',
@@ -33,11 +32,10 @@ const form = reactive({
   textbook_id: undefined as number | undefined,
   newTextbook: { title: '', isbn: '', author: '', publisher: '', edition: '' },
   course_id: undefined as number | undefined,
-  college_id: undefined as number | undefined,
   priceYuan: undefined as number | undefined,
-  condition: '九成新',
-  delivery: '自取',
-  pickup_location: '',
+  condition: '九成新' as ListingCondition,
+  delivery: '买家自取' as DeliveryMode,
+  handoff_location: '',
   description: '',
 })
 
@@ -61,7 +59,7 @@ const rules: FormRules = {
     },
   ],
   priceYuan: [{ required: true, message: '请填写出售价格', trigger: 'blur' }],
-  pickup_location: [{ required: true, message: '请填写自取地点', trigger: 'blur' }],
+  handoff_location: [{ required: true, message: '请填写交接地点或送达范围', trigger: 'blur' }],
 }
 
 // ---- 远程搜索：教材 / 课程 ----
@@ -94,17 +92,9 @@ async function remoteCourse(q: string): Promise<void> {
   }
 }
 
-// ---- 学院（默认本人所在学院） ----
-const colleges = ref<College[]>([])
-
 onMounted(async () => {
-  try {
-    const [collegesData, me] = await Promise.all([catalogApi.colleges(), auth.user ? Promise.resolve(auth.user) : authApi.me()])
-    colleges.value = collegesData
-    form.college_id = me.college?.id
-  } catch {
-    // 学院下拉失败不阻塞填写，提交时后端会校验
-  }
+  const courseId = Number(route.query.course_id)
+  if (Number.isInteger(courseId) && courseId > 0) form.course_id = courseId
 })
 
 async function submit(): Promise<void> {
@@ -115,10 +105,9 @@ async function submit(): Promise<void> {
     price_fen: yuanToFen(form.priceYuan),
     condition: form.condition,
     delivery: form.delivery,
-    pickup_location: form.pickup_location.trim(),
+    handoff_location: form.handoff_location.trim(),
     description: form.description.trim() || null,
     course_id: form.course_id ?? null,
-    college_id: form.college_id ?? null,
   }
   if (textbookMode.value === 'existing') {
     payload.textbook_id = form.textbook_id
@@ -217,13 +206,7 @@ async function submit(): Promise<void> {
             :value="c.id"
           />
         </el-select>
-        <div class="tip">关联课程后，选这门课的同学能更快找到你的书</div>
-      </el-form-item>
-
-      <el-form-item label="所属学院">
-        <el-select v-model="form.college_id" clearable placeholder="默认为本人所在学院" class="wide">
-          <el-option v-for="c in colleges" :key="c.id" :label="c.name" :value="c.id" />
-        </el-select>
+        <div class="tip">关联课程后将按补充教材展示；只有管理员审查过的关系才标为教务关联教材</div>
       </el-form-item>
 
       <el-form-item label="价格（元）" prop="priceYuan">
@@ -248,14 +231,13 @@ async function submit(): Promise<void> {
 
       <el-form-item label="交付方式">
         <el-radio-group v-model="form.delivery">
-          <el-radio-button value="自取">自取面交</el-radio-button>
-          <el-radio-button value="快递">可快递</el-radio-button>
+          <el-radio-button v-for="mode in DELIVERY_MODES" :key="mode" :value="mode">{{ mode }}</el-radio-button>
         </el-radio-group>
       </el-form-item>
 
-      <el-form-item label="自取地点" prop="pickup_location">
+      <el-form-item :label="form.delivery === '买家自取' ? '交接地点' : '送达范围'" prop="handoff_location">
         <el-select
-          v-model="form.pickup_location"
+          v-model="form.handoff_location"
           filterable
           allow-create
           default-first-option
