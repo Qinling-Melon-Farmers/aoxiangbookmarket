@@ -50,8 +50,8 @@ API 文档：http://127.0.0.1:8000/docs
 
 ~~~bash
 cd backend
-conda run -n aoxiang ruff check app tests alembic/versions
-conda run -n aoxiang ruff format --check app tests alembic/versions
+conda run -n aoxiang ruff check app tests alembic
+conda run -n aoxiang ruff format --check app tests alembic
 conda run -n aoxiang python -m pytest tests -q
 conda run -n aoxiang python ../scripts/smoke_test.py
 ~~~

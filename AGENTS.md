@@ -418,8 +418,8 @@ SMTP_FROM=翱翔书库 <sender@qq.com>
 ~~~
 conda run -n aoxiang alembic upgrade head
 conda run -n aoxiang uvicorn app.main:app --reload --port 8000
-conda run -n aoxiang ruff check app tests alembic/versions
-conda run -n aoxiang ruff format --check app tests alembic/versions
+conda run -n aoxiang ruff check app tests alembic
+conda run -n aoxiang ruff format --check app tests alembic
 conda run -n aoxiang python -m pytest tests -q
 conda run -n aoxiang python ../scripts/smoke_test.py
 ~~~

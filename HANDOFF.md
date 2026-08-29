@@ -125,8 +125,8 @@ conda run -n aoxiang python -m app.cli course-import apply <catalog.json> [--tea
 | 院系种子 | conda run -n aoxiang python -m app.cli seed-colleges |
 | 启动 | conda run -n aoxiang uvicorn app.main:app --reload --port 8000 |
 | 测试 | conda run -n aoxiang python -m pytest tests -q |
-| Lint | conda run -n aoxiang ruff check app tests alembic/versions |
-| 格式检查 | conda run -n aoxiang ruff format --check app tests alembic/versions |
+| Lint | conda run -n aoxiang ruff check app tests alembic |
+| 格式检查 | conda run -n aoxiang ruff format --check app tests alembic |
 | 冒烟 | 服务启动后运行 conda run -n aoxiang python ../scripts/smoke_test.py |
 
 依赖只改 environment.yml，不直接用 pip 修改环境。

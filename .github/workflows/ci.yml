@@ -26,8 +26,8 @@ jobs:
           auto-activate-base: false
       - name: Lint and formatting
         run: |
-          ruff check app tests alembic/versions
-          ruff format --check app tests alembic/versions
+          ruff check app tests alembic
+          ruff format --check app tests alembic
       - name: SQLite migration and tests
         env:
           DATABASE_URL: sqlite+aiosqlite:///./ci.sqlite3
