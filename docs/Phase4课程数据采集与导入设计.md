@@ -1,6 +1,6 @@
 # Phase 4 课程数据采集与导入设计
 
-> 状态：已批准，实施中。
+> 状态：已完成，2026-08-29 通过本地与远端验收。
 > 上位约束：AGENTS.md。本文与上位约束冲突时，必须先修订 AGENTS.md。
 
 ## 1. 交付目标
@@ -302,7 +302,7 @@ workbook 不是机器导入格式。人工修订必须回到受审查 JSON 或�
 
 ### 6.2 workbook
 
-当前工作簿使用“课程目录”工作表逐行展示课程、教学班、学分、单位、教材元数据和采集 warning 数，并在“问题报告”工作表逐条列出采集 warning。控制器另外保存 dry-run JSON 报告和每学期最多 5 条的随机样本。阻断冲突以 dry-run JSON 报告为准，工作簿不形成第二套导入契约。
+当前工作簿使用“课程目录”工作表逐行展示课程、教学班、学分、单位和采集 warning 数；通用目录协议中的可选教材列仍会展示，但本次教务采集固定为空。“问题报告”工作表逐条列出采集 warning。控制器另外保存 dry-run JSON 报告和每学期最多 5 条的随机样本。阻断冲突以 dry-run JSON 报告为准，工作簿不形成第二套导入契约。
 
 所有外部字符串按文本写入；以 =、+、-、@ 开头的值做公式注入防护。课程号和 ISBN 强制文本格式。
 
@@ -323,7 +323,7 @@ workbook 不是机器导入格式。人工修订必须回到受审查 JSON 或�
 - Offering 按 (source, term, external_id) upsert。
 - TeachingUnit 按 (source, source_code) upsert。
 - OfferingTextbook 按联合主键 upsert。
-- 同一文件第二次导入 added 和 updated 都必须为 0。
+- 同一文件再次执行 apply 时必须保持 added 和 updated 为 0；该写入路径只在脱敏 fixture 和隔离测试库中验证，真实目录不为此重复写入。
 - CatalogPayload 明确覆盖且非空的学期中，未出现的同来源既有 Offering 标记 active=false；空 payload 不触发停用。
 - CatalogPayload 中未再次观察到的既有 OfferingTextbook 关系同样保留；采集导入只做幂等新增，不凭缺失自动删除，删除或修订必须由管理员显式执行。
 - 无法可靠消歧的教材关系形成 blocking conflict，dry-run 报告后阻断整批 apply，不能静默选第一项。
@@ -334,7 +334,7 @@ workbook 不是机器导入格式。人工修订必须回到受审查 JSON 或�
 - 汇总：added、updated、unchanged、deactivated、skipped、conflicts、errors。
 - details：按实体记录 courses_added、offerings_updated、textbook_links_added 等实际细项键；缺失关系不产生自动删除统计。
 - 其他字段：mode、batch_id、input_sha256、warnings 和结构化 conflicts。
-- deactivated 只统计本批明确覆盖且非空学期内缺失并由 active=true 变为 false 的 Offering；重复导入必须回到 0。
+- deactivated 只统计本批明确覆盖且非空学期内缺失并由 active=true 变为 false 的 Offering；fixture 重复导入必须回到 0，真实目录以首次 apply 后的只读 dry-run 核对。
 
 ### 6.6 锁和失败
 
@@ -399,14 +399,14 @@ SQLite 测试必须开启外键；上线前在 PostgreSQL 验证迁移、约束�
 - 课程响应只聚合管理员审查后的 OfferingTextbook，不把普通用户补充教材冒充教务关联。
 - 教材名、ISBN 和教材别名搜索正确。
 - 前端从课程进入教材和商品列表时保留 course_id。
-- 脱敏 fixture -> capture JSON -> validate -> workbook -> dry-run -> apply -> 再次 apply -> 课程搜索 API 的结果固定；发布页另验内联教材与补充教材标识。
+- 脱敏 fixture -> capture JSON -> validate -> workbook -> dry-run -> apply -> 再次 apply -> 课程搜索 API 的结果固定；这条重复写入链只运行于隔离测试库。发布页另验内联教材与补充教材标识。
 
 ## 9. 实机验收与收口
 
 - 代理操作所有者当前 Edge 完成四学期采集；结束后原标签页恢复，浏览器不关闭，URL 不残留 nonce。
 - 自动核对四学期完整标记、记录数、textbook_capture_mode=deferred_to_listing 和字段白名单。
 - 控制器为每学期随机保存最多 5 条脱敏课程样本供核对，不重复访问教学班详情。
-- 同一文件 apply 两次，第二次 added、updated、deactivated、conflicts 和 errors 均为 0。
+- 真实目录只执行一次显式 apply；随后以同一文件 validate 和 dry-run 验证 added、updated、deactivated、conflicts 和 errors 均为 0。重复 apply 只在隔离测试库执行。
 - ruff、全部 pytest、后端冒烟和前端 build 通过。
 - 真实 PostgreSQL 完成迁移、重复导入和 pg_trgm 搜索验证。
 - 导入前创建数据库备份；错误数据通过恢复备份或修正后的幂等导入处理，禁止手改生产表。
@@ -418,7 +418,7 @@ SQLite 测试必须开启外键；上线前在 PostgreSQL 验证迁移、约束�
 - 按本机日期确定当前学期 2026-2027-1，最终范围为 2025-2026-1、2025-2026-2、2025-2026-3、2026-2027-1。
 - 四学期教学班分别为 5,223、4,729、208、5,302，合计 15,462；规范 Course 为 5,997。
 - 课程表未提供可确认的开课单位列，因此 TeachingUnit 为 0；抽样课程的学分完整，字段白名单未发现个人字段。
-- textbook_capture_mode 为 deferred_to_listing，教材及 OfferingTextbook 为 0，未请求教学班详情。
+- textbook_capture_mode 为 deferred_to_listing，本批教材新增及 OfferingTextbook 均为 0，未请求教学班详情；迁移前已有的 2 条用户教材和 4 条商品记录保持不变。
 - catalog SHA-256 为 f610478caa5cda2e1369e70fb6c2cd923d5e7498e2099f815185bd8efb87fab5。
-- 首次 apply 新增 21,459 项；第二次 apply 的 added、updated、deactivated、conflicts、errors 均为 0。
+- 首次 apply 新增 21,459 项。旧验收口径下曾执行过一次零变更 apply；流程修订后未再次写入，最终同文件 validate 通过，只读 dry-run 显示 added、updated、deactivated、conflicts、errors 均为 0，unchanged 为 30,924。
 - JSON、catalog、workbook、随机样本和 dry-run 报告均位于已忽略的本地 inbox，不进入 Git。

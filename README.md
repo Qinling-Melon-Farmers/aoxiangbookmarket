@@ -107,7 +107,7 @@ SMTP_FROM=翱翔书库 <sender@qq.com>
 - CLI 的 validate、workbook 和 dry-run 均不写库，只有显式执行 course-import apply 才提交数据库。
 - Course、Offering 和 TeachingUnit 按稳定业务键幂等写入；教材由发布售书信息时的统一教材服务收录，教务采集不自动建立 OfferingTextbook。
 
-2026-08-29 已完成真实四学期目录采集与本地幂等导入：15,462 个教学班、5,997 门规范课程，catalog SHA-256 为 f610478caa5cda2e1369e70fb6c2cd923d5e7498e2099f815185bd8efb87fab5；第二次导入新增、更新、停用、冲突和错误均为 0。原始产物仅保存在 Git 已忽略的本地 inbox。
+2026-08-29 已完成真实四学期目录采集与首次本地导入：15,462 个教学班、5,997 门规范课程，catalog SHA-256 为 f610478caa5cda2e1369e70fb6c2cd923d5e7498e2099f815185bd8efb87fab5。旧验收口径下曾执行过一次零变更复跑；现行流程不再重复真实写入，只执行同文件 validate 和只读 dry-run，最终结果为新增、更新、停用、冲突和错误均为 0。原始产物仅保存在 Git 已忽略的本地 inbox。
 
 ## 目录
 
@@ -134,10 +134,10 @@ aoxiang-books/
 | 阶段 | 内容 | 状态 |
 |---|---|---|
 | Phase 0 | 项目骨架、环境与 Git | 已完成 |
-| Phase 1 | 认证与基础模型 | 已完成基线；校园邮箱/一卡通双路径和隐私契约修订中 |
-| Phase 2 | 商品、搜索与留言 | 已完成基线；课程别名、筛选、联系方式解锁和权限修订中 |
-| Phase 3 | Vue3 前端与联调 | 已完成基线；随本轮接口同步中 |
-| Phase 4 | Course、Offering、TeachingUnit、Edge 自动采集与幂等导入 | 进行中 |
+| Phase 1 | 认证与基础模型 | 已完成；双路径校园成员认证和隐私安全修订已落地 |
+| Phase 2 | 商品、搜索与留言 | 已完成；权限、筛选、联系方式和上传加固已落地 |
+| Phase 3 | Vue3 前端与联调 | 已完成；本轮接口同步和竞态修复已验证 |
+| Phase 4 | Course、Offering、TeachingUnit、Edge 自动采集与幂等导入 | 已完成 2026-08-29 |
 | Phase 5 | Docker Compose、HTTPS、备份与压测 | 未开始 |
 | Phase 6 | 收藏、举报、对象存储、硕士与博士支持 | 未开始 |
 
